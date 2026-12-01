@@ -19,5 +19,8 @@
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.22"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }
