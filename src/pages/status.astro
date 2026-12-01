@@ -1,10 +1,22 @@
 ---
 import Header from "../components/Header.astro";
-import Bottom from "../components/bottom-logo.astro";
-import Constuction from "../components/construction.astro";
+import Bottom from "../components/bottom-logo2.astro";
 
 import "../assets/styles/fonts.css";
 import "../assets/styles/body.css";
+
+const services = [
+    {
+        name: "Turin API",
+        endpoint: "g.turinflow.com.br/health",
+        format: "json",
+    },
+    {
+        name: "Balanceador de carga",
+        endpoint: "g.turinflow.com.br/lb",
+        format: "text",
+    },
+];
 ---
 
 <!doctype html>
@@ -15,60 +27,274 @@ import "../assets/styles/body.css";
         <link rel="canonical" href="https://turinflow.com.br/status" />
         <meta
             name="description"
-            content="Página de Status; Verifique a disponibilidade dos serviços Turin."
+            content="Veja se o Turin está funcionando e quando foi feita a última verificação."
         />
-        <title>Turin: Saia no horário certo.</title>
-
-        <meta
-            name="description"
-            content="Trânsito em tempo real para você sempre sair no horário certo."
-        />
-        <link rel="canonical" href="https://turinflow.com.br/" />
-        <style>
-            *,
-            *::before,
-            *::after {
-                box-sizing: border-box;
-            }
-
-            :root {
-                --brand-main: #ffd700;
-                --brand-dark: #333;
-                --bg-light: #f9f9f9;
-                --light-2: #eee;
-                --mid-color1: #bec1b9;
-                --mid-color: #131b21;
-                --darker-1: #474646;
-            }
-        </style>
+        <title>O Turin está funcionando?</title>
+        <script
+            is:inline
+            src="https://sp.turinflow.com.br/api/script.js"
+            data-site-id="3a248a45ee62"
+            defer
+        ></script>
     </head>
-
-    <script
-        src="https://sp.turinflow.com.br/api/script.js"
-        data-site-id="3a248a45ee62"
-        defer
-    ></script>
-    <body>
+    <body style="--brand-dark: #333;">
         <Header />
-        <div style="background-color: rgba(250, 250, 250, 1);">
-            <div
-                class="s1"
-                style="width: 85vw; padding-top: 4rem; font-size: clamp(40px, calc(100vw * 0.069), 165px); line-height: clamp(40px, calc(100vw * 0.069), 165px); color: #888; margin-inline: auto; margin-bottom: 16px;"
-            >
-                PÁGINA DE STATUS
-            </div>
-            <div
-                class="s1"
-                style="width: 85vw; padding-bottom: 8rem; font-size: 21px; line-height: 28px; color: #111; margin-inline: auto;"
-            >
-                Cheque esta página para verificar a disponibilidade do sistema
-                Turin e dos nossos aplicativos. <br />
-                Em breve, esta página estará pronto para uso.
-            </div>
-            .
-        </div>
-    </body>
+        <main style="width: min(88vw, 52rem); margin: clamp(2rem, 6vw, 4rem) auto; color: #484d48;">
+            <header>
+                <h1
+                    class="n3"
+                    style="margin: 0; color: #384238; font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.15; font-weight: 575;"
+                >
+                    O Turin está funcionando?
+                </h1>
+                <p
+                    class="n3"
+                    id="status-message"
+                    role="status"
+                    style="margin: 0.75rem 0 0.5rem; font-size: clamp(1.25rem, 2.5vw, 1.6rem); line-height: 1.45;"
+                >
+                    Ainda não verificamos.
+                </p>
+                <p
+                    class="n3"
+                    id="status-last-check"
+                    style="margin: 0; font-size: 1.125rem; color: #535b53;"
+                    hidden
+                >
+                    <span id="status-time-label">Verificado às</span>{" "}
+                    <time id="status-time"></time>.
+                </p>
+                <button
+                    class="n3"
+                    id="status-refresh"
+                    type="button"
+                    style="margin-top: 1rem; min-height: 48px; padding: 0.5rem 1rem; border: 1px solid #6f816f; border-radius: 6px; color: #595f59; font-size: 1.125rem;"
+                    hidden
+                >
+                    Verificar de novo
+                </button>
+            </header>
 
-    <Constuction />
-    <Bottom />
+            <details style="margin-top: 0.8rem;">
+                <summary
+                    class="n3"
+                    style="width: fit-content; padding-block: 0.8rem; color: #455745; font-size: 1.125rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;"
+                >
+                    Detalhes técnicos
+                </summary>
+                {services.map((service) => (
+                    <section
+                        data-status-check={service.format}
+                        data-endpoint={`https://${service.endpoint}`}
+                        aria-label={service.name}
+                        style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; padding-block: 0.5rem;"
+                    >
+                        <h2
+                            class="n3"
+                            style="margin: 0; font-weight: 550; font-size: 1.15rem;"
+                        >
+                            {service.name}
+                        </h2>
+                        <div>
+                            <p
+                                class="n3"
+                                data-check-result
+                                style="margin: 0; font-size: 1.05rem;"
+                            >
+                                Aguardando verificação
+                            </p>
+                            <span
+                                class="s1"
+                                data-http-status
+                                style="font-size: 1rem; color: #5f665f;"
+                                hidden
+                            ></span>
+                        </div>
+                    </section>
+                ))}
+            </details>
+            <noscript>
+                <p class="g2" style="margin: 0;">
+                    A verificação automática está desativada neste navegador.
+                </p>
+            </noscript>
+        </main>
+        <Bottom />
+    </body>
 </html>
+
+<style>
+    [data-status-check] > div:last-child {
+        text-align: right;
+    }
+    @media (max-width: 32rem) {
+        [data-status-check] {
+            flex-direction: column;
+        }
+        [data-status-check] > div:last-child {
+            text-align: left;
+        }
+        [data-check-result] {
+            display: inline;
+        }
+        [data-http-status]:not([hidden]) {
+            margin-left: 0.5rem;
+        }
+    }
+    #status-refresh {
+        background: transparent;
+        cursor: pointer;
+    }
+    #status-refresh:hover:not(:disabled) {
+        background: rgba(95, 120, 120, 0.16);
+    }
+    #status-refresh:disabled {
+        cursor: progress;
+    }
+    :focus-visible {
+        outline: 2px solid #465746;
+        outline-offset: 3px;
+    }
+</style>
+
+<script>
+    type State = "operational" | "unavailable" | "unexpected" | "unknown";
+    type CheckResult = { state: State; status?: number };
+
+    const labels: Record<State, string> = {
+        operational: "Operacional",
+        unavailable: "Indisponível",
+        unexpected: "Resposta inesperada",
+        unknown: "Sem confirmação",
+    };
+    const checks = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-status-check]"),
+    );
+    const message = document.querySelector("#status-message")!;
+    const refreshButton =
+        document.querySelector<HTMLButtonElement>("#status-refresh")!;
+    const lastCheck =
+        document.querySelector<HTMLElement>("#status-last-check")!;
+    const timestamp = document.querySelector<HTMLTimeElement>("#status-time")!;
+    const timeLabel = document.querySelector("#status-time-label")!;
+    const interval = 60_000;
+    let lastCheckedAt = 0;
+    let refreshTimer: number | undefined;
+
+    function matchesResponse(body: string, isJson: boolean): boolean {
+        if (!isJson) return body.trim() === "200 OK";
+
+        try {
+            const payload: unknown = JSON.parse(body);
+            return (
+                typeof payload === "object" &&
+                payload !== null &&
+                "message" in payload &&
+                payload.message === "200 OK"
+            );
+        } catch {
+            return false;
+        }
+    }
+
+    async function probe(url: string, isJson: boolean): Promise<CheckResult> {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 6_000);
+
+        try {
+            const response = await fetch(url, {
+                cache: "no-store",
+                credentials: "omit",
+                signal: controller.signal,
+            });
+            const { status } = response;
+            if (status !== 200) return { state: "unavailable", status };
+
+            const body = await response.text();
+            return {
+                state: matchesResponse(body, isJson)
+                    ? "operational"
+                    : "unexpected",
+                status,
+            };
+        } catch {
+            return { state: "unknown" };
+        } finally {
+            window.clearTimeout(timeout);
+        }
+    }
+
+    function renderSummary(states: State[]) {
+        const hasProblem = states.some(
+            (state) => state === "unavailable" || state === "unexpected",
+        );
+        const unconfirmed = !hasProblem && states.includes("unknown");
+        let text = "Não encontramos problemas agora.";
+        if (hasProblem) {
+            text =
+                "Parte do Turin pode não funcionar agora. Tente de novo em alguns minutos.";
+        } else if (unconfirmed) {
+            text = "Não conseguimos verificar agora.";
+        }
+        if (message.textContent !== text) message.textContent = text;
+        timeLabel.textContent = unconfirmed
+            ? "Última tentativa às"
+            : "Verificado às";
+        refreshButton.hidden = !unconfirmed;
+    }
+
+    async function refresh() {
+        if (refreshButton.disabled) return;
+        window.clearTimeout(refreshTimer);
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Verificando…";
+        if (!lastCheckedAt) message.textContent = "Verificando…";
+
+        try {
+            const states = await Promise.all(
+                checks.map(async (check) => {
+                    const result = check.querySelector<HTMLElement>(
+                        "[data-check-result]",
+                    )!;
+                    const httpStatus =
+                        check.querySelector<HTMLElement>("[data-http-status]")!;
+                    const { state, status } = await probe(
+                        check.dataset.endpoint!,
+                        check.dataset.statusCheck === "json",
+                    );
+
+                    result.textContent = labels[state];
+                    httpStatus.hidden = status === undefined;
+                    httpStatus.textContent =
+                        status === undefined ? "" : `HTTP ${status}`;
+                    return state;
+                }),
+            );
+
+            renderSummary(states);
+            const now = new Date();
+            lastCheckedAt = now.getTime();
+            timestamp.dateTime = now.toISOString();
+            timestamp.textContent = now
+                .toLocaleTimeString("pt-BR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                })
+                .replace(":", "h");
+            lastCheck.hidden = false;
+        } finally {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "Verificar de novo";
+            refreshTimer = window.setTimeout(() => {
+                if (!document.hidden) void refresh();
+            }, interval);
+        }
+    }
+
+    refreshButton.addEventListener("click", () => void refresh());
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && Date.now() - lastCheckedAt >= interval)
+            void refresh();
+    });
+    void refresh();
+</script>
