@@ -229,7 +229,7 @@ const services = [
             (state) => state === "unavailable" || state === "unexpected",
         );
         const unconfirmed = !hasProblem && states.includes("unknown");
-        let text = "Não encontramos problemas agora.";
+        let text = "Sim, não encontramos nenhum problema com nossos sistemas.";
         if (hasProblem) {
             text =
                 "Parte do Turin pode não funcionar agora. Tente de novo em alguns minutos.";
