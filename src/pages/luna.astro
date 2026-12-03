@@ -1,0 +1,1432 @@
+---
+import "../assets/styles/fonts.css";
+---
+
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Turin: Trânsito Agora em São Paulo</title>
+        <meta
+            name="description"
+            content="O Turin mostra a você o trânsito em São Paulo. Veja os locais de congestionamento aqui."
+        />
+        <link rel="canonical" href="https://turinflow.com.br/luna" />
+
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css"
+        />
+    </head>
+
+    <body>
+        <div id="map"></div>
+        <div
+            id="location-status"
+            role="status"
+            aria-live="polite"
+            data-state="searching"
+            data-visible
+        >
+            <span class="location-status-icon" aria-hidden="true"></span>
+            <span class="location-status-copy">
+                <strong id="location-status-title">
+                    Buscando sua localização
+                </strong>
+                <span id="location-status-detail">
+                    Isso pode levar alguns segundos.
+                </span>
+            </span>
+        </div>
+
+        <style is:global>
+            html,
+            body,
+            #map {
+                height: 100%;
+                margin: 0;
+            }
+
+            #location-status {
+                position: fixed;
+                top: 16px;
+                left: 16px;
+                z-index: 2;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                box-sizing: border-box;
+                max-width: min(360px, calc(100vw - 32px));
+                padding: 12px 16px;
+                border: 1px solid #bec1b9;
+                border-radius: 12px;
+                background: rgba(249, 249, 249, 0.97);
+                color: #333;
+                box-shadow: 0 3px 14px rgba(19, 27, 33, 0.16);
+                opacity: 0;
+                visibility: hidden;
+                transition:
+                    opacity 1s ease,
+                    visibility 0s linear 1s;
+                pointer-events: none;
+            }
+
+            #location-status[data-visible] {
+                opacity: 1;
+                visibility: visible;
+                transition:
+                    opacity 1s ease,
+                    visibility 0s;
+                animation: location-status-appear 1s ease-out;
+            }
+
+            @keyframes location-status-appear {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            .location-status-copy {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                min-width: 0;
+            }
+
+            #location-status-title {
+                font:
+                    500 15px/1.25 g3,
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+            }
+
+            #location-status-detail {
+                color: #474646;
+                font:
+                    400 13px/1.4 n3,
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+            }
+
+            .location-status-icon {
+                flex: none;
+                display: grid;
+                place-items: center;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: #eee;
+                color: #333;
+                font:
+                    600 18px/1 system-ui,
+                    sans-serif;
+            }
+
+            #location-status[data-state="searching"]
+                .location-status-icon::before,
+            #location-status[data-state="slow"] .location-status-icon::before {
+                content: "";
+                width: 12px;
+                height: 12px;
+                border: 2px solid rgba(51, 51, 51, 0.25);
+                border-top-color: #333;
+                border-radius: 50%;
+                animation: location-spinner 1s linear infinite;
+            }
+
+            #location-status[data-state="success"] .location-status-icon {
+                background: #6d7c6e;
+                color: #fff;
+            }
+
+            #location-status[data-state="success"]
+                .location-status-icon::before {
+                content: "✓";
+            }
+
+            #location-status[data-state="failed"]
+                .location-status-icon::before {
+                content: "!";
+            }
+
+            #location-status[data-state="outside"]
+                .location-status-icon::before {
+                content: "↗";
+            }
+
+            @media (max-width: 640px) {
+                #location-status {
+                    top: max(16px, env(safe-area-inset-top));
+                    left: 50%;
+                    width: calc(100% - 32px);
+                    max-width: 400px;
+                    transform: translateX(-50%);
+                }
+            }
+
+            @keyframes location-spinner {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            .user-location-marker {
+                position: relative;
+                width: 18px;
+                height: 18px;
+            }
+
+            .user-location-marker::before {
+                content: "";
+                position: absolute;
+                inset: -6px;
+                border-radius: 50%;
+                background: rgba(26, 115, 232, 0.25);
+                opacity: 0;
+                animation: location-pulse 3.5s ease-out 1s infinite;
+            }
+
+            .user-location-dot {
+                position: relative;
+                width: 18px;
+                height: 18px;
+                box-sizing: border-box;
+                border: 3px solid white;
+                border-radius: 50%;
+                background: #1a73e8;
+                box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+                animation: location-appear 550ms ease-out both;
+            }
+
+            @keyframes location-appear {
+                from {
+                    opacity: 0;
+                    transform: scale(0.7);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+
+            @keyframes location-pulse {
+                0% {
+                    opacity: 0.6;
+                    transform: scale(0.6);
+                }
+                80%,
+                100% {
+                    opacity: 0;
+                    transform: scale(1.4);
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #location-status,
+                #location-status[data-visible] {
+                    transition: none;
+                    animation: none;
+                }
+
+                #location-status .location-status-icon::before {
+                    animation: none;
+                }
+
+                .user-location-marker::before {
+                    animation: none;
+                    opacity: 0.5;
+                }
+
+                .user-location-dot {
+                    animation: none;
+                }
+            }
+        </style>
+
+        <script>
+            import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/+esm";
+            import { Protocol } from "https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm";
+
+            // Approximate extent of the São Paulo metropolitan area for deciding
+            // whether a device location is useful for this map.
+            const metroBounds = {
+                west: -47.25,
+                south: -24.05,
+                east: -46.1,
+                north: -23.25,
+            };
+            const metroCenter: [number, number] = [-46.6333, -23.5505];
+            const fallbackZoom = 10;
+            const locationZoom = 15;
+            const minZoom = 4;
+
+            // The archive is built with --maxzoom=15. The source declares that
+            // truth; the camera may go a little deeper and overzoom z15 tiles.
+            const tileMaxZoom = 14;
+            const maxZoom = 18;
+            const trafficOpacity = 0.6;
+
+            const protocol = new Protocol();
+            maplibregl.addProtocol("pmtiles", protocol.tile);
+
+            // Palette. The tileset is a Planetiler generate-custom build from
+            // turin2.yaml (a fork of Planetiler's Shortbread sample), so every
+            // colour below is applied by the explicit layers in turinLayers().
+            // There is no @protomaps/basemaps here on purpose: that package styles
+            // the Protomaps Basemap schema (earth/landuse/roads/places), which this
+            // archive does not contain.
+            const c = {
+                // LAND
+                background: "#f4f2ec",
+                land: {
+                    wood: "#d2e1cc",
+                    forest: "#d2e1cc",
+                    park: "#dce7d7",
+                    garden: "#dce7d7",
+                    grass: "#e3ebdf",
+                    meadow: "#e5e9d9",
+                    residential: "#f0eee8",
+                    retail: "#efeae2",
+                    commercial: "#efeae2",
+                    industrial: "#e7e1d7",
+                    cemetery: "#e2e6dc",
+                    sand: "#eee4d2",
+                    beach: "#eee4d2",
+                    farmland: "#eef0e4",
+                    ice: "#e8f0f2",
+                    residentialEdge: "#999999",
+                },
+                natural: "#e5e9d9",
+                urban: "#e9e4da",
+                construction: "#000000",
+
+                // WATER
+                water: "#b7d5e5",
+                waterLabel: "#527b91",
+
+                // URBAN
+                buildings: "#d8d5cf",
+
+                // ROADS: casing first, fill on top
+                casingMinor: "#e2ded5",
+                minor: "#fffefa",
+                casingMajor: "#dfc9a6",
+                major: "#f0dfc1",
+                casingHighway: "#c99b5c",
+                highway: "#e8b66e",
+                link: "#efd3a5",
+                other: "#f5f2eb",
+                rail: "#b5a9a0",
+                boundary: "#c7c2b7",
+
+                // RAIL AND EDGES
+                railway: "#b5a9a0",
+                barrier: "#b9b2a6",
+                hedge: "#c3cfb4",
+
+                // LABELS
+                label: "#354957",
+                labelSoft: "#536671",
+                labelRoad: "#495760",
+                halo: "#f4f2ec",
+            };
+
+            const sources = {
+                turin: {
+                    type: "vector",
+                    // The pmtiles:// scheme routes through the Protocol registered
+                    // above so only byte ranges are fetched, never the whole file.
+                    url: "pmtiles://https://maps.turinflow.com.br/sp3.pmtiles",
+                    maxzoom: 14,
+                    attribution:
+                        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | &copy; <a href="https://overturemaps.org/">Overture Maps Foundation</a>',
+                },
+                traffic: {
+                    type: "raster",
+                    tiles: [
+                        "https://g.turinflow.com.br/tile?x={x}&y={y}&z={z}",
+                    ],
+                    tileSize: 256,
+                    maxzoom: 20,
+                    attribution: "Traffic &copy; TomTom",
+                },
+            };
+
+            const roadClasses = {
+                minor: [
+                    "minor",
+                    "residential",
+                    "unclassified",
+                    "service",
+                    "living_street",
+                ],
+                major: ["tertiary", "secondary", "primary"],
+                highway: ["motorway", "trunk"],
+                path: ["pedestrian", "footway", "cycleway", "steps"],
+            };
+
+            const basemapStyle = {
+                version: 8,
+                glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+                sources,
+                // Back-to-front. Labels come last so they sit above the traffic
+                // raster and remain readable through it.
+                layers: [
+                    ...fillLayers(),
+                    ...lineLayers(),
+                    ...labelLayers(),
+                    {
+                        id: "traffic",
+                        type: "raster",
+                        source: "traffic",
+                        paint: {
+                            "raster-opacity": trafficOpacity,
+                            "raster-resampling": "linear",
+                        },
+                    },
+                    ...labelLayers(true),
+                ],
+            };
+
+            function fillLayers() {
+                return [
+                    {
+                        id: "background",
+                        type: "background",
+                        paint: { "background-color": c.background },
+                    },
+
+                    {
+                        id: "landuse",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "residential",
+                                c.land.residential,
+                                "commercial",
+                                c.land.commercial,
+                                "retail",
+                                c.land.retail,
+                                "industrial",
+                                c.land.industrial,
+                                "cemetery",
+                                c.land.cemetery,
+                                "park",
+                                c.land.park,
+                                "garden",
+                                c.land.garden,
+                                "grass",
+                                c.land.grass,
+                                "meadow",
+                                c.land.meadow,
+                                "sand",
+                                c.land.sand,
+                                "beach",
+                                c.land.beach,
+                                "hospital",
+                                c.urban,
+                                "school",
+                                c.urban,
+                                c.urban,
+                            ],
+                        },
+                    },
+
+                    {
+                        id: "landcover",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landcover",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "wood",
+                                c.land.wood,
+                                "forest",
+                                c.land.forest,
+                                "grass",
+                                c.land.grass,
+                                "farmland",
+                                c.land.farmland,
+                                "ice",
+                                c.land.ice,
+                                c.natural,
+                            ],
+                            "fill-opacity": 0.6,
+                        },
+                    },
+
+                    {
+                        // landuse=construction. Tilemaker's OMT profile emits these with
+                        // class="construction"; the stock palette has no branch for them.
+                        id: "landuse_construction",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        filter: ["==", ["get", "class"], "construction"],
+                        paint: {
+                            "fill-color": "rgba(0, 0, 0, 1)",
+                            "fill-outline-color": "#8a7fae",
+                        },
+                    },
+
+                    {
+                        // Faux walls. The tilemaker OpenMapTiles profile emits no
+                        // barrier geometry at all, so the gated-community walls
+                        // seen around São Paulo are not in the archive. Drawing
+                        // the residential *outline* reads the same way: it traces
+                        // the wall wherever the wall is what separates the
+                        // condominium from the street.
+                        //
+                        // Line width is off in Mercator units (it cannot be
+                        // otherwise on a polygon outline), so it is deliberately
+                        // thin: as an outline the stroke straddles both sides of
+                        // the boundary and would otherwise read as thicker than
+                        // the road casing beside it.
+                        id: "residential_edge",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        minzoom: 13,
+                        filter: ["==", ["get", "class"], "residential"],
+                        paint: {
+                            "line-color": c.land.residentialEdge,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                13,
+                                0.5,
+                                18,
+                                1.6,
+                            ],
+                            "line-opacity": 0.7,
+                        },
+                    },
+                    {
+                        // OpenMapTiles splits urban fill into `aeroway` (the
+                        // pavement) and `park` (the polygons); `park` doubles
+                        // as the OSM natural=wood / landuse=forest carrier.
+                        id: "aeroway",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "aeroway",
+                        filter: ["==", ["get", "class"], "aerodrome"],
+                        paint: { "fill-color": "#e7e3da" },
+                    },
+
+                    {
+                        id: "park",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "park",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "wood",
+                                c.land.wood,
+                                "forest",
+                                c.land.forest,
+                                "grass",
+                                c.land.grass,
+                                "garden",
+                                c.land.garden,
+                                "pitch",
+                                "#d9e5d4",
+                                c.land.park,
+                            ],
+                            "fill-opacity": 0.85,
+                        },
+                    },
+                    {
+                        id: "building",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "building",
+                        paint: { "fill-color": c.buildings },
+                    },
+
+                    {
+                        id: "water",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "water",
+                        paint: { "fill-color": c.water },
+                    },
+                ];
+            }
+
+            function lineLayers() {
+                return [
+                    {
+                        id: "waterway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "waterway",
+                        paint: {
+                            "line-color": c.water,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                10,
+                                0.5,
+                                16,
+                                4,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_path",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", ["track", "path"]],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": "#d5cffc",
+                            "line-opacity": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                13,
+                                0.6,
+                            ],
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                13,
+                                0.4,
+                                18,
+                                4,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_service",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", ["service"]],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.other,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                13,
+                                0.4,
+                                18,
+                                4,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_minor",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 10,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.minor],
+                        ],
+                        // Butt caps are the default and they make a dead end
+                        // look like a road that simply stops. Round caps turn it
+                        // into the turning circle a cul-de-sac actually has, and
+                        // round joins stop hairpins from notching. Both are
+                        // LAYOUT properties: in `paint` the style validator
+                        // rejects them with "unknown property".
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.minor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                12,
+                                0.5,
+                                16,
+                                3,
+                                18,
+                                8,
+                            ],
+                        },
+                    },
+                    {
+                        // Casing under the major fill. Two layers rather than
+                        // a blurred line-width trick so the edges stay crisp.
+                        id: "road_major_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.major],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingMajor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.8,
+                                14,
+                                4.8,
+                                18,
+                                17,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_major",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.major],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.major,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.5,
+                                14,
+                                4,
+                                18,
+                                14,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.highway],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingHighway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1.5,
+                                12,
+                                4,
+                                18,
+                                19,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.highway],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.highway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1,
+                                12,
+                                3,
+                                18,
+                                16,
+                            ],
+                        },
+                    },
+                    {
+                        id: "railway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 9,
+                        filter: ["==", ["get", "class"], "rail"],
+                        paint: {
+                            "line-color": c.rail,
+                            "line-dasharray": [0.3, 0.75],
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                10,
+                                0.5,
+                                18,
+                                6,
+                            ],
+                        },
+                    },
+                    {
+                        // Admin boundaries only; maritime ones would draw a
+                        // line out to sea with nothing on either side.
+                        id: "boundary",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "boundary",
+                        filter: [
+                            "all",
+                            ["!=", ["get", "maritime"], 1],
+                            ["<=", ["get", "admin_level"], 6],
+                        ],
+                        paint: {
+                            "line-color": c.boundary,
+                            "line-width": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                4,
+                                0.6,
+                                12,
+                                1.2,
+                            ],
+                            "line-dasharray": [2, 1],
+                        },
+                    },
+                    {
+                        id: "aeroway_runway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "aeroway",
+                        minzoom: 11,
+                        filter: ["==", ["get", "class"], "runway"],
+                        paint: {
+                            "line-color": "#cfcac1",
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                11,
+                                0.5,
+                                18,
+                                8,
+                            ],
+                        },
+                    },
+                ];
+            }
+
+            function labelLayers(lifted = false) {
+                const prefix = lifted ? "top_" : "";
+                return [
+                    {
+                        id: `${prefix}place_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "place",
+                        minzoom: 4,
+
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    [
+                                        "continent",
+                                        "country",
+                                        "state",
+                                        "city",
+                                        "town",
+                                    ],
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                4,
+                                [
+                                    "match",
+                                    ["get", "class"],
+                                    "city",
+                                    14,
+                                    "town",
+                                    12,
+                                    10,
+                                ],
+                                8,
+                                13,
+                                12,
+                                12,
+                            ],
+                            // One placement per feature keeps a long name from
+                            // tiling itself along the viewport.
+                            "symbol-placement": "point",
+                            "text-max-width": 8,
+                        },
+                        paint: {
+                            "text-color": c.label,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1.2,
+                        },
+                    },
+                    {
+                        // Neighbourhoods, back but on a leash. They are the
+                        // thing that made z11-13 unreadable: a metro area has
+                        // hundreds of them and they all compete for the same
+                        // pixels as street names. Starting them at z12 and
+                        // ranking them below the street layer (drawn earlier,
+                        // so a collision goes to the street) keeps the useful
+                        // ones — Pinheiros, Moema, Butantã — without the wall.
+                        //
+                        // `symbol-sort-key` uses OSM's own `rank`, which the
+                        // tilemaker profile derives from population, so bigger,
+                        // better-known districts win ties.
+                        id: `${prefix}neighbourhood_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "place",
+                        minzoom: 12,
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    ["suburb", "quarter", "neighbourhood"],
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                12,
+                                10,
+                                15,
+                                11,
+                            ],
+                            "text-transform": "uppercase",
+                            "text-letter-spacing": 0.1,
+                            "text-max-width": 7,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1.1,
+                        },
+                    },
+                    {
+                        id: `${prefix}street_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "transportation_name",
+                        minzoom: 12,
+                        // Only the street classes worth naming. Service roads,
+                        // paths and tracks have names in OSM and none of them
+                        // help you read a traffic map.
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            [
+                                "literal",
+                                [
+                                    "motorway",
+                                    "trunk",
+                                    "primary",
+                                    "secondary",
+                                    "tertiary",
+                                    "minor",
+                                    "street",
+                                    "rail",
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "symbol-placement": "line",
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                ["get", "ref"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                13,
+                                10,
+                                17,
+                                12,
+                            ],
+                            // Labels repeat along the line by default; one
+                            // repetition per street is enough to identify it.
+                            "symbol-spacing": 600,
+                            "text-max-angle": 35,
+                        },
+                        paint: {
+                            "text-color": c.labelRoad,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    // No water_name layer: naming the Tietê and the Pinheiros
+                    // adds ink without adding information on a traffic map, and
+                    // a linear river label cuts across the road network it is
+                    // supposed to sit beside.
+                    {
+                        // Named airports, which is what `aerodrome_label`
+                        // carries: Congonhas, Guarulhos, Viracopos. Size from
+                        // the IATA/ICAO size class rather than zoom alone.
+                        id: `${prefix}aerodrome_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "aerodrome_label",
+                        minzoom: 8,
+                        filter: ["has", "name:latin"],
+                        layout: {
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                ["get", "iata"],
+                                ["get", "icao"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 11,
+                            "text-offset": [0, 1],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // The peaks that make the state worth covering at all:
+                        // Pico do Jaraguá down south through Pedra do Baú.
+                        // `ele` is metres.
+                        id: `${prefix}mountain_peak`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "mountain_peak",
+                        minzoom: 11,
+                        // Peaks are texture, not information: keep the ones with
+                        // a real summit and drop every saddle and ridge that
+                        // happens to be tagged natural=peak.
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "all",
+                                ["has", "ele"],
+                                [">=", ["get", "ele"], 800],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": [
+                                "case",
+                                ["has", "ele"],
+                                [
+                                    "concat",
+                                    ["get", "name:latin"],
+                                    "\n",
+                                    ["to-string", ["get", "ele"]],
+                                    " m",
+                                ],
+                                ["get", "name:latin"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 10,
+                            "text-anchor": "top",
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // Address numbers, only where buildings exist to sit
+                        // them on. The 0.6 opacity keeps a dense grid legible.
+                        id: `${prefix}housenumber`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "housenumber",
+                        minzoom: 17,
+                        layout: {
+                            "text-field": ["get", "housenumber"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 9,
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-opacity": 0.6,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 0.8,
+                        },
+                    },
+                    {
+                        id: `${prefix}schools`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "poi",
+                        minzoom: 14,
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", ["school", "college"]],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            // Fade in rather than pop, and only once the street grid
+                            // underneath is already legible.
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                15,
+                                8,
+                                18,
+                                13,
+                            ],
+                            "text-allow-overlap": false,
+                            "symbol-sort-key": ["get", "min_zoom"],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                            "text-opacity": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                15,
+                                0,
+                                16,
+                                0.5,
+                                17,
+                                1,
+                            ],
+                        },
+                    },
+                ];
+            }
+
+            const map = new maplibregl.Map({
+                container: "map",
+                style: basemapStyle,
+                center: metroCenter,
+                zoom: fallbackZoom,
+                minZoom,
+                maxZoom,
+                attributionControl: {
+                    compact: true,
+                    customAttribution: "turinflow.com.br",
+                },
+            });
+
+            const locationStatus = document.getElementById("location-status")!;
+            const statusTitle = document.getElementById(
+                "location-status-title",
+            )!;
+            const statusDetail = document.getElementById(
+                "location-status-detail",
+            )!;
+            let statusTimer: number | null = null;
+
+            function setLocationStatus(
+                state: "searching" | "slow" | "success" | "failed" | "outside",
+                title: string,
+                detail: string,
+            ) {
+                if (statusTimer !== null) window.clearTimeout(statusTimer);
+                locationStatus.dataset.state = state;
+                statusTitle.textContent = title;
+                statusDetail.textContent = detail;
+                locationStatus.setAttribute("data-visible", "");
+                statusTimer = window.setTimeout(() => {
+                    locationStatus.removeAttribute("data-visible");
+                    statusTimer = null;
+                }, 3000);
+            }
+
+            if (navigator.geolocation) {
+                const markerElement = document.createElement("div");
+                markerElement.className = "user-location-marker";
+                markerElement.setAttribute("role", "img");
+                markerElement.setAttribute("aria-label", "Sua localização");
+                const dot = document.createElement("div");
+                dot.className = "user-location-dot";
+                markerElement.append(dot);
+                const locationMarker = new maplibregl.Marker({
+                    element: markerElement,
+                });
+                const reducedMotion = window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                );
+                let showingLocation = false;
+                let lastPosition: [number, number] | null = null;
+                let hasReceivedPosition = false;
+                let markerAnimation: number | null = null;
+                let watchId: number | null = null;
+                let slowTimer: number | null = null;
+
+                function stopSlowTimer() {
+                    if (slowTimer !== null) {
+                        window.clearInterval(slowTimer);
+                        slowTimer = null;
+                    }
+                }
+
+                function stopMarkerAnimation() {
+                    if (markerAnimation !== null) {
+                        cancelAnimationFrame(markerAnimation);
+                        markerAnimation = null;
+                    }
+                }
+
+                function showFallback() {
+                    if (!showingLocation) return;
+                    stopMarkerAnimation();
+                    locationMarker.remove();
+                    showingLocation = false;
+                    lastPosition = null;
+                    map.easeTo({
+                        center: metroCenter,
+                        zoom: fallbackZoom,
+                        duration: reducedMotion.matches ? 0 : 1800,
+                    });
+                }
+
+                function updateMarker(position: [number, number]) {
+                    stopMarkerAnimation();
+                    const from = locationMarker.getLngLat();
+                    if (reducedMotion.matches) {
+                        locationMarker.setLngLat(position);
+                        return;
+                    }
+
+                    const start = performance.now();
+                    function step(now: number) {
+                        const progress = Math.min((now - start) / 900, 1);
+                        const eased = progress * progress * (3 - 2 * progress);
+                        locationMarker.setLngLat([
+                            from.lng + (position[0] - from.lng) * eased,
+                            from.lat + (position[1] - from.lat) * eased,
+                        ]);
+                        markerAnimation =
+                            progress < 1 ? requestAnimationFrame(step) : null;
+                    }
+                    markerAnimation = requestAnimationFrame(step);
+                }
+
+                function startWatching() {
+                    if (watchId !== null) return;
+                    if (!showingLocation) {
+                        setLocationStatus(
+                            "searching",
+                            "Buscando sua localização",
+                            "Isso pode levar alguns segundos.",
+                        );
+                        stopSlowTimer();
+                        slowTimer = window.setInterval(() => {
+                            if (!showingLocation) {
+                                setLocationStatus(
+                                    "slow",
+                                    "Está demorando mais que o normal",
+                                    "Ainda aguardamos sua localização. Continuamos tentando.",
+                                );
+                            }
+                        }, 6000);
+                    }
+                    watchId = navigator.geolocation.watchPosition(
+                        ({ coords: { longitude, latitude } }) => {
+                            const withinMetro =
+                                Number.isFinite(longitude) &&
+                                Number.isFinite(latitude) &&
+                                longitude >= metroBounds.west &&
+                                longitude <= metroBounds.east &&
+                                latitude >= metroBounds.south &&
+                                latitude <= metroBounds.north;
+                            stopSlowTimer();
+                            if (!withinMetro) {
+                                if (
+                                    locationStatus.dataset.state !== "outside"
+                                ) {
+                                    setLocationStatus(
+                                        "outside",
+                                        "Fora da área do mapa",
+                                        "Mostrando a região metropolitana de São Paulo.",
+                                    );
+                                }
+                                if (!hasReceivedPosition && !showingLocation) {
+                                    map.easeTo({
+                                        center: metroCenter,
+                                        zoom: fallbackZoom,
+                                        duration: reducedMotion.matches
+                                            ? 0
+                                            : 1800,
+                                    });
+                                }
+                                hasReceivedPosition = true;
+                                showFallback();
+                                return;
+                            }
+                            hasReceivedPosition = true;
+                            if (
+                                !showingLocation ||
+                                locationStatus.dataset.state === "slow" ||
+                                locationStatus.dataset.state === "failed" ||
+                                locationStatus.dataset.state === "outside"
+                            ) {
+                                setLocationStatus(
+                                    "success",
+                                    "Localização encontrada",
+                                    "Seu ponto está atualizado no mapa.",
+                                );
+                            }
+
+                            const position: [number, number] = [
+                                longitude,
+                                latitude,
+                            ];
+                            if (showingLocation) {
+                                // Let the visitor pan freely; only the dot follows updates.
+                                if (
+                                    lastPosition?.[0] !== longitude ||
+                                    lastPosition?.[1] !== latitude
+                                ) {
+                                    updateMarker(position);
+                                    lastPosition = position;
+                                }
+                                return;
+                            }
+
+                            locationMarker.setLngLat(position).addTo(map);
+                            lastPosition = position;
+                            showingLocation = true;
+                            map.easeTo({
+                                center: position,
+                                zoom: locationZoom,
+                                duration: reducedMotion.matches ? 0 : 1800,
+                            });
+                        },
+                        (error) => {
+                            if (error.code !== error.TIMEOUT) stopSlowTimer();
+                            if (error.code === error.PERMISSION_DENIED) {
+                                showFallback();
+                                setLocationStatus(
+                                    "failed",
+                                    "Localização não autorizada",
+                                    "Permita o acesso ao GPS para ver seu ponto no mapa.",
+                                );
+                            } else if (error.code === error.TIMEOUT) {
+                                if (showingLocation) {
+                                    setLocationStatus(
+                                        "slow",
+                                        "Está demorando mais que o normal",
+                                        "O GPS ainda não atualizou seu ponto. Continuamos tentando.",
+                                    );
+                                }
+                            } else {
+                                showFallback();
+                                setLocationStatus(
+                                    "failed",
+                                    "Localização indisponível",
+                                    "Não foi possível acessar o GPS. Mostrando São Paulo.",
+                                );
+                            }
+                        },
+                        {
+                            enableHighAccuracy: true,
+                            timeout: 15000,
+                            maximumAge: 5000,
+                        },
+                    );
+                }
+
+                // Location updates can arrive while map tiles are still loading.
+                startWatching();
+                window.addEventListener("pagehide", () => {
+                    if (watchId !== null) {
+                        navigator.geolocation.clearWatch(watchId);
+                        watchId = null;
+                    }
+                    stopMarkerAnimation();
+                    stopSlowTimer();
+                });
+                window.addEventListener("pageshow", (event) => {
+                    if (event.persisted) startWatching();
+                });
+            } else {
+                setLocationStatus(
+                    "failed",
+                    "Localização indisponível",
+                    "Use uma conexão segura e permita o acesso ao GPS.",
+                );
+            }
+        </script>
+    </body>
+</html>
