@@ -47,7 +47,7 @@ const services = [
                     class="n3"
                     style="margin: 0; color: #384238; font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.15; font-weight: 575;"
                 >
-                    O Turin está funcionando?
+                    Status do Turin
                 </h1>
                 <p
                     class="n3"
@@ -231,7 +231,8 @@ const services = [
             (state) => state === "unavailable" || state === "unexpected",
         );
         const unconfirmed = !hasProblem && states.includes("unknown");
-        let text = "Sim, não encontramos nenhum problema com nossos sistemas.";
+        let text =
+            "O site está funcionando normalmente. Não encontramos nenhum problema técnico.";
         if (hasProblem) {
             text =
                 "Algumas partes do nosso site pode não estar funcionando corretamente. Tente de novo em alguns minutos.";
