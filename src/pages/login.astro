@@ -146,13 +146,25 @@ import "../assets/styles/body.css";
         </style>
     </head>
 
-    <body>
+    <body style="background: transparent;">
+        <style is:global>
+            html {
+                min-height: 100%;
+                background: linear-gradient(
+                        to bottom right,
+                        rgba(111, 150, 136, 0.15),
+                        #eeeeee
+                    )
+                    no-repeat;
+            }
+        </style>
+
         <!--
             LOGGED OUT
         -->
         <div
             id="login"
-            style="margin-inline: auto; text-align: center; border: 1px solid #999; border-radius: 8px; padding: 1rem; max-width: 800px;"
+            style="margin-inline: auto; text-align: center; border: 1px solid #999; border-radius: 8px; padding: 1rem; max-width: 800px; background-color: #eee"
         >
             <pre id="auth-debug"></pre>
 
@@ -275,6 +287,8 @@ import "../assets/styles/body.css";
                     pageShowHandlerInstalled: false,
                     authObserverInstalled: false,
                     redirectCheckStarted: false,
+                    processingTimer: null,
+                    processingTimedOut: false,
                 });
 
             const firebaseConfig = {
@@ -300,13 +314,23 @@ import "../assets/styles/body.css";
             const pocketIdProvider = state.pocketIdProvider;
             const API_ME_URL = "https://g.turinflow.com.br/session/me";
             const SESSION_LOGIN_URL =
-                "https://g.turinflow.com.br/auth/sessionLogin";
+                "https://auth.turinflow.com.br/auth/sessionLogin";
 
             function element(selector) {
                 return document.querySelector(selector);
             }
 
             function showProcessing(message) {
+                if (state.processingTimedOut) return;
+                if (!state.processingTimer) {
+                    state.processingTimer = setTimeout(() => {
+                        state.processingTimedOut = true;
+                        hideProcessing();
+                        element("#login")?.classList.remove("hidden");
+                        element("#logged-in")?.classList.add("hidden");
+                        showError("Um erro ocorreu. Tente novamente depois.");
+                    }, 5000);
+                }
                 const overlay = element("#auth-processing");
                 const messageElement = element("#auth-processing-message");
                 if (messageElement) messageElement.textContent = message;
@@ -318,6 +342,8 @@ import "../assets/styles/body.css";
             }
 
             function hideProcessing() {
+                clearTimeout(state.processingTimer);
+                state.processingTimer = null;
                 const overlay = element("#auth-processing");
                 if (overlay) overlay.classList.remove("active");
                 const googleButton = element("#google-login");
@@ -328,7 +354,10 @@ import "../assets/styles/body.css";
 
             function showError(message) {
                 const errorElement = element("#error");
-                if (errorElement) errorElement.textContent = message;
+                if (errorElement)
+                    errorElement.textContent = state.processingTimedOut
+                        ? "Um erro occorreu. Tente novamente depois (Código 112)"
+                        : message;
             }
 
             function clearError() {
@@ -392,12 +421,14 @@ import "../assets/styles/body.css";
             async function renderAuthUI(user = state.currentUser) {
                 showProcessing("Aguardando o servidor...");
                 await sleep(250);
+                if (state.processingTimedOut) return;
                 const sessioned = await fetch(API_ME_URL, {
                     method: "GET",
                     credentials: "include",
                     headers: { Accept: "application/json" },
                 });
 
+                if (state.processingTimedOut) return;
                 if (sessioned.status === 200) {
                     // No valid session. Redirect to your login page.
                     window.location.href = "/app/home";
@@ -421,6 +452,7 @@ import "../assets/styles/body.css";
             }
 
             async function startLogin(provider, providerName) {
+                state.processingTimedOut = false;
                 clearError();
                 try {
                     showProcessing("Carregando, aguarde...");
@@ -446,6 +478,7 @@ import "../assets/styles/body.css";
             }
 
             async function handleLogout() {
+                state.processingTimedOut = false;
                 clearError();
                 showProcessing("Fazendo logout...");
                 try {
@@ -565,6 +598,7 @@ import "../assets/styles/body.css";
             if (!state.authObserverInstalled) {
                 state.authObserverInstalled = true;
                 onAuthStateChanged(auth, async (user) => {
+                    if (state.processingTimedOut) return;
                     state.currentUser = user;
                     if (!user) {
                         state.profile = null;
@@ -583,12 +617,14 @@ import "../assets/styles/body.css";
 
                     try {
                         const idToken = await user.getIdToken();
+                        if (state.processingTimedOut) return;
                         const sessionResponse = await fetch(SESSION_LOGIN_URL, {
                             method: "POST",
                             credentials: "include",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ idToken }),
                         });
+                        if (state.processingTimedOut) return;
                         if (!sessionResponse.ok) {
                             throw new Error(
                                 `Não foi possível validar sua sessão. Por favor, tente entrar novamente. (HTTP ${sessionResponse.status})`,
@@ -601,6 +637,7 @@ import "../assets/styles/body.css";
                             headers: { Accept: "application/json" },
                         });
 
+                        if (state.processingTimedOut) return;
                         if (response.status === 401) {
                             throw new Error(
                                 "Sua sessão é inválida ou expirou. Faça login novamente.",
@@ -620,6 +657,7 @@ import "../assets/styles/body.css";
                         }
 
                         state.profile = await response.json();
+                        if (state.processingTimedOut) return;
                         renderAuthUI(user);
                         renderProfile(state.profile);
                     } catch (error) {
