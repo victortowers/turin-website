@@ -1,0 +1,910 @@
+---
+import Header from "../components/Header.astro";
+import Footer from "../components/bottom-logo2.astro";
+
+import "../assets/styles/fonts.css";
+import "leaflet/dist/leaflet.css";
+---
+
+<!doctype html>
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Routing Demo</title>
+
+        <style is:global>
+            #routing-demo,
+            #routing-demo * {
+                box-sizing: border-box;
+            }
+
+            html,
+            body {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                min-height: 100vh;
+                font-family:
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    Helvetica, Arial, sans-serif;
+                background-color: #eee;
+                color: #333;
+            }
+
+            #routing-demo {
+                --demo-panel: #edf1eb;
+                --demo-surface: #f9f9f9;
+                --demo-border: #bec1b9;
+                --demo-sage: #c8d1c8;
+                --demo-forest: #6f816f;
+                --demo-forest-dark: #596e5b;
+                --demo-ink: #474646;
+                --demo-muted: #666;
+                --demo-error: #a13b32;
+
+                position: relative;
+                z-index: 0;
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                height: calc(100vh - 56px);
+                height: calc(100dvh - 56px);
+                min-height: 28rem;
+                font-family:
+                    s1, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            }
+
+            #controls {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
+                align-items: start;
+                gap: 12px 28px;
+                padding: 14px 18px 12px;
+                background-color: var(--demo-panel);
+                border-bottom: 1px solid var(--demo-sage);
+            }
+
+            #controls .route-controls {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                min-width: 0;
+                max-width: 860px;
+            }
+
+            #controls .route-row {
+                display: flex;
+                align-items: flex-end;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            #controls .field {
+                display: flex;
+                flex: 1 1 160px;
+                flex-direction: column;
+                gap: 5px;
+                min-width: 140px;
+                max-width: 240px;
+            }
+
+            #controls .tile-controls {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                justify-self: end;
+                width: 100%;
+                max-width: 480px;
+                padding: 10px 12px;
+                background-color: rgba(249, 249, 249, 0.72);
+                border: 1px solid var(--demo-sage);
+                border-radius: 8px;
+            }
+
+            #controls .tile-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            #controls label {
+                color: var(--demo-ink);
+                font-size: 10.5px;
+                letter-spacing: 0.08em;
+                line-height: 1.2;
+                text-transform: uppercase;
+            }
+
+            #controls input {
+                width: 100%;
+                min-width: 0;
+                height: 38px;
+                padding: 0 11px;
+                font: inherit;
+                font-size: 13px;
+                color: #333;
+                background-color: var(--demo-surface);
+                border: 1px solid var(--demo-border);
+                border-radius: 6px;
+                transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease;
+            }
+
+            #controls input::placeholder {
+                color: #8c958b;
+            }
+
+            #controls input:focus {
+                outline: none;
+                border-color: var(--demo-forest);
+                box-shadow: 0 0 0 2px rgba(111, 129, 111, 0.25);
+            }
+
+            #controls button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                flex: none;
+                height: 38px;
+                padding: 0 14px;
+                font: inherit;
+                font-size: 12px;
+                color: var(--demo-ink);
+                background-color: var(--demo-surface);
+                border: 1px solid var(--demo-forest);
+                border-radius: 6px;
+                cursor: pointer;
+                white-space: nowrap;
+                transition:
+                    background-color 0.25s ease,
+                    border-color 0.25s ease,
+                    color 0.25s ease;
+            }
+
+            #controls button:hover {
+                color: #fff;
+                background-color: var(--demo-forest);
+            }
+
+            #controls button:focus-visible {
+                outline: 2px solid var(--demo-ink);
+                outline-offset: 2px;
+            }
+
+            #controls #swap {
+                padding: 0 11px;
+            }
+
+            #controls #swap svg {
+                flex: none;
+                width: 14px;
+                height: 14px;
+            }
+
+            #controls #load {
+                padding: 0 16px;
+                color: #fff;
+                background-color: var(--demo-forest);
+            }
+
+            #controls #load:hover {
+                background-color: var(--demo-forest-dark);
+                border-color: var(--demo-forest-dark);
+            }
+
+            #tile-url {
+                flex: 1 1 180px;
+                width: auto;
+                height: 36px;
+                font-size: 12.5px;
+            }
+
+            #controls #apply-tiles {
+                height: 36px;
+                padding: 0 12px;
+            }
+
+            #messages {
+                display: flex;
+                min-height: 16px;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            #status,
+            #tile-status {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 11px;
+                line-height: 1.45;
+                color: var(--demo-forest-dark);
+            }
+
+            #status::before,
+            #tile-status::before {
+                content: "";
+                flex: none;
+                width: 6px;
+                height: 6px;
+                background-color: var(--demo-forest);
+                border-radius: 50%;
+            }
+
+            #tile-status {
+                padding-left: 1px;
+                font-size: 10.5px;
+            }
+
+            #status.error,
+            #tile-status.error {
+                color: var(--demo-error);
+            }
+
+            #status.error::before,
+            #tile-status.error::before {
+                background-color: var(--demo-error);
+            }
+
+            @media (max-width: 1020px) {
+                #controls {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 12px;
+                    padding: 12px 16px;
+                }
+
+                #controls .route-controls,
+                #controls .tile-controls {
+                    justify-self: stretch;
+                    max-width: none;
+                }
+            }
+
+            @media (max-width: 620px) {
+                #controls {
+                    padding: 12px;
+                }
+
+                #controls .field {
+                    flex-basis: 100%;
+                    max-width: none;
+                }
+
+                #controls #swap,
+                #controls #load {
+                    flex: 1 1 40%;
+                }
+
+                #controls .tile-row {
+                    flex-wrap: wrap;
+                }
+
+                #controls .tile-row label {
+                    flex: 1 0 100%;
+                }
+
+                #controls .tile-row input {
+                    flex: 1 1 0;
+                }
+            }
+
+            #map {
+                flex: 1;
+                min-height: 0;
+                width: 100%;
+                background-color: #dfe5dc;
+                font-family: inherit;
+            }
+
+            #map .leaflet-bar {
+                overflow: hidden;
+                border: 1px solid var(--demo-border);
+                border-radius: 6px;
+                box-shadow: 0 2px 8px rgba(71, 70, 70, 0.18);
+            }
+
+            #map .leaflet-bar a {
+                width: 30px;
+                height: 30px;
+                line-height: 30px;
+                color: var(--demo-ink);
+                background-color: var(--demo-surface);
+                border-bottom-color: var(--demo-border);
+            }
+
+            #map .leaflet-bar a:hover,
+            #map .leaflet-bar a:focus {
+                color: #333;
+                background-color: var(--demo-panel);
+            }
+
+            #map .leaflet-bar a.leaflet-disabled {
+                color: #aaa;
+                background-color: #e6e9e4;
+            }
+
+            #map .leaflet-control-attribution {
+                color: var(--demo-muted);
+                background-color: rgba(249, 249, 249, 0.88);
+                font-family: inherit;
+                font-size: 10px;
+            }
+
+            #map .leaflet-control-attribution a {
+                color: var(--demo-forest-dark);
+            }
+
+            #map .leaflet-popup-content-wrapper {
+                color: var(--demo-ink);
+                border-radius: 8px;
+                box-shadow: 0 2px 12px rgba(71, 70, 70, 0.22);
+            }
+
+            #map .leaflet-popup-content {
+                margin: 10px 12px;
+                font-size: 12px;
+            }
+
+            .routing-marker {
+                width: 18px;
+                height: 18px;
+                border: 3px solid var(--demo-surface);
+                border-radius: 50%;
+                box-shadow: 0 1px 6px rgba(23, 36, 18, 0.45);
+            }
+
+            .routing-marker--origin {
+                background-color: var(--demo-forest);
+            }
+
+            .routing-marker--destination {
+                background-color: var(--demo-ink);
+            }
+
+            #stats {
+                display: flex;
+                gap: 24px;
+                flex-wrap: wrap;
+                padding: 12px 16px;
+                background-color: var(--demo-forest);
+                border-top: 1px solid var(--demo-forest-dark);
+                color: #fff;
+            }
+
+            #stats span {
+                display: inline-flex;
+                align-items: baseline;
+                gap: 6px;
+                font-size: 12px;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: rgba(255, 255, 255, 0.8);
+            }
+
+            #stats strong {
+                font-size: 13px;
+                font-weight: 700;
+                letter-spacing: 0.01em;
+                text-transform: none;
+                color: #fff;
+            }
+
+            #error {
+                color: var(--demo-error);
+            }
+        </style>
+    </head>
+
+    <body>
+        <Header />
+
+        <main id="routing-demo">
+            <div id="controls">
+                <section class="route-controls" aria-label="Route planner">
+                    <div class="route-row">
+                        <div class="field">
+                            <label for="start">Origin</label>
+                            <input id="start" type="text" value="123456789" />
+                        </div>
+
+                        <button
+                            id="swap"
+                            type="button"
+                            title="Swap origin and destination"
+                            aria-label="Swap origin and destination"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M7 7h12l-3-3" />
+                                <path d="M17 17H5l3 3" />
+                            </svg>
+                            Swap
+                        </button>
+
+                        <div class="field">
+                            <label for="end">Destination</label>
+                            <input id="end" type="text" value="987654321" />
+                        </div>
+
+                        <button id="load" type="button">
+                            Load route
+                        </button>
+                    </div>
+
+                    <div id="messages">
+                        <span id="status" role="status">
+                            Ready
+                        </span>
+                    </div>
+                </section>
+
+                <section class="tile-controls" aria-label="Map tiles">
+                    <div class="tile-row">
+                        <label for="tile-url">Tile URL</label>
+
+                        <input
+                            id="tile-url"
+                            type="text"
+                            placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                            title="XYZ tile URL template with {z}, {x}, and {y}. Leave blank to use OpenStreetMap tiles."
+                            spellcheck="false"
+                            autocomplete="off"
+                        />
+
+                        <button id="apply-tiles" type="button">
+                            Apply tiles
+                        </button>
+                    </div>
+
+                    <span id="tile-status" role="status">
+                        Using OpenStreetMap default.
+                    </span>
+                </section>
+            </div>
+
+            <div id="map"></div>
+
+            <div id="stats">
+                <span>
+                    Distance:
+                    <strong id="distance">—</strong>
+                </span>
+
+                <span>
+                    Points:
+                    <strong id="points">—</strong>
+                </span>
+
+                <span>
+                    Routing time:
+                    <strong id="routing-time">—</strong>
+                </span>
+
+                <span>
+                    Estimated travel:
+                    <strong id="travel-time">—</strong>
+                </span>
+            </div>
+        </main>
+
+        <Footer />
+
+        <script>
+            import * as L from "leaflet";
+
+            type RoutePoint = [number | string, number | string];
+
+            type RouteResult = {
+                routed: RoutePoint[] | null;
+                detail?: string;
+                total_distance?: number | string;
+                time_spent?: number | string;
+                estimated_time_hours?: number | string;
+            };
+
+            const API_URL = "https://g.turinflow.com.br/routing";
+
+            const OSM_TILE_URL =
+                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+            const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+
+            const THUNDERFOREST_ATTRIBUTION =
+                "Data &copy; OpenStreetMap contributors, Maps &copy; Thunderforest";
+
+            const TILE_URL_STORAGE_KEY = "routing-demo.tile-url";
+
+            function createMarkerIcon(
+                kind: "origin" | "destination",
+            ): L.DivIcon {
+                return L.divIcon({
+                    className: `routing-marker routing-marker--${kind}`,
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9],
+                    popupAnchor: [0, -12],
+                });
+            }
+
+            const map = L.map("map");
+
+            map.setView([-23.49, -46.85], 12);
+
+            let tileLayer: L.TileLayer | null = null;
+            let routeLayer: L.Polyline | null = null;
+            let startMarker: L.Marker | null = null;
+            let endMarker: L.Marker | null = null;
+
+            const startInput =
+                document.querySelector<HTMLInputElement>("#start")!;
+            const endInput = document.querySelector<HTMLInputElement>("#end")!;
+            const swapButton =
+                document.querySelector<HTMLButtonElement>("#swap")!;
+            const loadButton =
+                document.querySelector<HTMLButtonElement>("#load")!;
+            const statusElement =
+                document.querySelector<HTMLElement>("#status")!;
+            const tileUrlInput =
+                document.querySelector<HTMLInputElement>("#tile-url")!;
+            const applyTilesButton =
+                document.querySelector<HTMLButtonElement>("#apply-tiles")!;
+            const tileStatusElement =
+                document.querySelector<HTMLElement>("#tile-status")!;
+
+            const distanceElement =
+                document.querySelector<HTMLElement>("#distance")!;
+
+            const pointsElement =
+                document.querySelector<HTMLElement>("#points")!;
+
+            const routingTimeElement =
+                document.querySelector<HTMLElement>("#routing-time")!;
+
+            const travelTimeElement =
+                document.querySelector<HTMLElement>("#travel-time")!;
+
+            function isUsableTileUrl(template: string): boolean {
+                if (!/^https?:\/\//i.test(template)) {
+                    return false;
+                }
+
+                if (
+                    !template.includes("{z}") ||
+                    !template.includes("{x}") ||
+                    !template.includes("{y}")
+                ) {
+                    return false;
+                }
+
+                try {
+                    const probe = template
+                        .replace(/\{s\}/g, "a")
+                        .replace(/\{z\}/g, "0")
+                        .replace(/\{x\}/g, "0")
+                        .replace(/\{y\}/g, "0");
+
+                    const url = new URL(probe);
+
+                    return (
+                        url.protocol === "http:" || url.protocol === "https:"
+                    );
+                } catch {
+                    return false;
+                }
+            }
+
+            function tileAttributionFor(template: string): string {
+                if (/thunderforest\.com/i.test(template)) {
+                    return THUNDERFOREST_ATTRIBUTION;
+                }
+
+                return OSM_ATTRIBUTION;
+            }
+
+            function applyTileUrl(rawUrl: string): void {
+                const requested = (rawUrl || "").trim();
+                const usingCustom =
+                    requested.length > 0 && isUsableTileUrl(requested);
+
+                const effectiveUrl = usingCustom ? requested : OSM_TILE_URL;
+
+                if (tileLayer) {
+                    map.removeLayer(tileLayer);
+                    tileLayer = null;
+                }
+
+                tileLayer = L.tileLayer(effectiveUrl, {
+                    maxZoom: 19,
+                    attribution: tileAttributionFor(effectiveUrl),
+                    referrerPolicy: "strict-origin-when-cross-origin",
+                    keepBuffer: 0,
+                    updateWhenZooming: false,
+                    updateWhenIdle: true,
+                }).addTo(map);
+
+                try {
+                    if (usingCustom) {
+                        localStorage.setItem(TILE_URL_STORAGE_KEY, requested);
+                    } else {
+                        localStorage.removeItem(TILE_URL_STORAGE_KEY);
+                    }
+                } catch {}
+
+                const invalid = requested.length > 0 && !usingCustom;
+
+                tileStatusElement.classList.toggle("error", invalid);
+
+                if (invalid) {
+                    tileStatusElement.textContent =
+                        "Invalid tile URL; using OpenStreetMap fallback.";
+                } else if (usingCustom) {
+                    tileStatusElement.textContent = "Custom tile URL active.";
+                } else {
+                    tileStatusElement.textContent =
+                        "Using OpenStreetMap default.";
+                }
+            }
+
+            function initTiles(): void {
+                let savedUrl = "";
+
+                try {
+                    savedUrl = localStorage.getItem(TILE_URL_STORAGE_KEY) || "";
+                } catch {}
+
+                tileUrlInput.value = savedUrl;
+                applyTileUrl(savedUrl);
+            }
+
+            function setRouteStatus(message: string, isError = false): void {
+                statusElement.textContent = message;
+                statusElement.classList.toggle("error", isError);
+            }
+
+            function clearRoute(): void {
+                if (routeLayer) {
+                    map.removeLayer(routeLayer);
+                    routeLayer = null;
+                }
+
+                if (startMarker) {
+                    map.removeLayer(startMarker);
+                    startMarker = null;
+                }
+
+                if (endMarker) {
+                    map.removeLayer(endMarker);
+                    endMarker = null;
+                }
+            }
+
+            function formatDistance(km: number): string {
+                if (!Number.isFinite(km)) {
+                    return "—";
+                }
+
+                if (km < 1) {
+                    return `${Math.round(km * 1000)} m`;
+                }
+
+                return `${km.toFixed(2)} km`;
+            }
+
+            function formatTravelTime(hours: number): string {
+                if (!Number.isFinite(hours)) {
+                    return "—";
+                }
+
+                const minutes = Math.round(hours * 60);
+                const h = Math.floor(minutes / 60);
+                const m = minutes % 60;
+
+                if (h === 0) {
+                    return `${m} min`;
+                }
+
+                if (m === 0) {
+                    return `${h} h`;
+                }
+
+                return `${h} h ${m} min`;
+            }
+
+            async function loadRoute(): Promise<void> {
+                clearRoute();
+
+                distanceElement.textContent = "—";
+                pointsElement.textContent = "—";
+                routingTimeElement.textContent = "—";
+                travelTimeElement.textContent = "—";
+
+                const start = startInput.value.trim();
+                const end = endInput.value.trim();
+
+                if (!start || !end) {
+                    setRouteStatus("Enter both node IDs.", true);
+                    return;
+                }
+
+                setRouteStatus("Routing...");
+
+                try {
+                    const response = await fetch(API_URL, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            node_start: Number(start),
+                            node_end: Number(end),
+                        }),
+                    });
+
+                    if (!response.ok) {
+                        let message = `HTTP ${response.status}`;
+
+                        try {
+                            const body = (await response.json()) as {
+                                detail?: string;
+                            };
+
+                            if (body.detail) {
+                                message += `: ${body.detail}`;
+                            }
+                        } catch {}
+
+                        throw new Error(message);
+                    }
+
+                    const result = (await response.json()) as RouteResult;
+
+                    if (result.routed === null) {
+                        setRouteStatus(
+                            result.detail || "No route found.",
+                            true,
+                        );
+                        return;
+                    }
+
+                    if (
+                        !Array.isArray(result.routed) ||
+                        result.routed.length === 0
+                    ) {
+                        throw new Error("The server returned an empty route.");
+                    }
+
+                    /*
+                     * result.routed is already:
+                     *
+                     * [
+                     *     [latitude, longitude],
+                     *     [latitude, longitude],
+                     *     ...
+                     * ]
+                     *
+                     * Leaflet uses exactly this format.
+                     */
+                    const route: L.LatLngTuple[] = result.routed.map(
+                        (point): L.LatLngTuple => {
+                            const lat = Number(point[0]);
+                            const lon = Number(point[1]);
+
+                            if (
+                                !Number.isFinite(lat) ||
+                                !Number.isFinite(lon)
+                            ) {
+                                throw new Error(
+                                    "Invalid coordinate returned by server.",
+                                );
+                            }
+
+                            return [lat, lon];
+                        },
+                    );
+
+                    routeLayer = L.polyline(route, {
+                        color: "#596e5b",
+                        weight: 5,
+                        opacity: 0.9,
+                        lineJoin: "round",
+                        lineCap: "round",
+                    }).addTo(map);
+
+                    startMarker = L.marker(route[0], {
+                        icon: createMarkerIcon("origin"),
+                    })
+                        .addTo(map)
+                        .bindPopup("Origin");
+
+                    endMarker = L.marker(route[route.length - 1], {
+                        icon: createMarkerIcon("destination"),
+                    })
+                        .addTo(map)
+                        .bindPopup("Destination");
+
+                    map.fitBounds(routeLayer.getBounds(), {
+                        padding: [40, 40],
+                        maxZoom: 17,
+                    });
+
+                    distanceElement.textContent = formatDistance(
+                        Number(result.total_distance),
+                    );
+
+                    pointsElement.textContent = route.length.toLocaleString();
+
+                    const routingTime = Number(result.time_spent);
+
+                    if (Number.isFinite(routingTime)) {
+                        routingTimeElement.textContent = `${(routingTime * 1000).toFixed(1)} ms`;
+                    }
+
+                    travelTimeElement.textContent = formatTravelTime(
+                        Number(result.estimated_time_hours),
+                    );
+
+                    setRouteStatus("Route loaded.");
+
+                    requestAnimationFrame(() => {
+                        map.invalidateSize();
+                    });
+                } catch (error) {
+                    setRouteStatus(
+                        `Request failed: ${error instanceof Error ? error.message : String(error)}`,
+                        true,
+                    );
+                }
+            }
+
+            swapButton.addEventListener("click", () => {
+                const origin = startInput.value;
+                startInput.value = endInput.value;
+                endInput.value = origin;
+            });
+
+            loadButton.addEventListener("click", loadRoute);
+
+            startInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    loadRoute();
+                }
+            });
+
+            endInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    loadRoute();
+                }
+            });
+
+            applyTilesButton.addEventListener("click", () => {
+                applyTileUrl(tileUrlInput.value);
+            });
+
+            tileUrlInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    applyTileUrl(tileUrlInput.value);
+                }
+            });
+
+            window.addEventListener("resize", () => {
+                map.invalidateSize();
+            });
+
+            initTiles();
+            loadRoute();
+        </script>
+    </body>
+</html>
