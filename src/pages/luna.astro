@@ -305,6 +305,7 @@ import "../assets/styles/fonts.css";
                 natural: "#e5e9d9",
                 urban: "#e9e4da",
                 construction: "#000000",
+                constructionRoad: "#b8793a",
 
                 // WATER
                 water: "#b7d5e5",
@@ -320,6 +321,9 @@ import "../assets/styles/fonts.css";
                 major: "#f0dfc1",
                 casingHighway: "#c99b5c",
                 highway: "#e8b66e",
+                bridgeCasingMinor: "#cfc8b8",
+                bridgeCasingMajor: "#cdb183",
+                bridgeCasingHighway: "#a97f42",
                 link: "#efd3a5",
                 other: "#f5f2eb",
                 rail: "#b5a9a0",
@@ -334,6 +338,7 @@ import "../assets/styles/fonts.css";
                 label: "#354957",
                 labelSoft: "#536671",
                 labelRoad: "#495760",
+                parkLabel: "#3f6b4a",
                 halo: "#f4f2ec",
             };
 
@@ -374,6 +379,8 @@ import "../assets/styles/fonts.css";
             const basemapStyle = {
                 version: 8,
                 glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+                // Our own sprite (public/map-icons.*): road shield + POI icons.
+                sprite: "https://turinflow.com.br/map-icons",
                 sources,
                 // Back-to-front. Labels come last so they sit above the traffic
                 // raster and remain readable through it.
@@ -644,6 +651,69 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
+                        id: "road_minor_bridge_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 10,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.minor],
+                            ],
+                            ["==", ["get", "brunnel"], "bridge"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.bridgeCasingMinor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                12,
+                                1,
+                                16,
+                                4,
+                                18,
+                                9.5,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_minor_tunnel_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 10,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.minor],
+                            ],
+                            ["==", ["get", "brunnel"], "tunnel"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingMinor,
+                            "line-dasharray": [1.5, 1.5],
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                12,
+                                1,
+                                16,
+                                4,
+                                18,
+                                9.5,
+                            ],
+                        },
+                    },
+                    {
                         id: "road_minor",
                         type: "line",
                         source: "turin",
@@ -685,13 +755,82 @@ import "../assets/styles/fonts.css";
                         "source-layer": "transportation",
                         minzoom: 8,
                         filter: [
-                            "in",
-                            ["get", "class"],
-                            ["literal", roadClasses.major],
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.major],
+                            ],
+                            ["!=", ["get", "brunnel"], "tunnel"],
                         ],
                         layout: { "line-cap": "round", "line-join": "round" },
                         paint: {
                             "line-color": c.casingMajor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.8,
+                                14,
+                                4.8,
+                                18,
+                                17,
+                            ],
+                        },
+                    },
+                    {
+                        // Bridges/viaducts keep the fill but get a darker casing.
+                        id: "road_major_bridge_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.major],
+                            ],
+                            ["==", ["get", "brunnel"], "bridge"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.bridgeCasingMajor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.8,
+                                14,
+                                4.8,
+                                18,
+                                17,
+                            ],
+                        },
+                    },
+                    {
+                        // Tunnels get a dashed casing instead of a solid one.
+                        id: "road_major_tunnel_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.major],
+                            ],
+                            ["==", ["get", "brunnel"], "tunnel"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingMajor,
+                            "line-dasharray": [1.5, 1.5],
                             "line-width": [
                                 "interpolate",
                                 ["exponential", 1.6],
@@ -739,13 +878,80 @@ import "../assets/styles/fonts.css";
                         "source-layer": "transportation",
                         minzoom: 5,
                         filter: [
-                            "in",
-                            ["get", "class"],
-                            ["literal", roadClasses.highway],
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.highway],
+                            ],
+                            ["!=", ["get", "brunnel"], "tunnel"],
                         ],
                         layout: { "line-cap": "round", "line-join": "round" },
                         paint: {
                             "line-color": c.casingHighway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1.5,
+                                12,
+                                4,
+                                18,
+                                19,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway_bridge_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.highway],
+                            ],
+                            ["==", ["get", "brunnel"], "bridge"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.bridgeCasingHighway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1.5,
+                                12,
+                                4,
+                                18,
+                                19,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway_tunnel_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "all",
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", roadClasses.highway],
+                            ],
+                            ["==", ["get", "brunnel"], "tunnel"],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingHighway,
+                            "line-dasharray": [1.5, 1.5],
                             "line-width": [
                                 "interpolate",
                                 ["exponential", 1.6],
@@ -783,6 +989,33 @@ import "../assets/styles/fonts.css";
                                 3,
                                 18,
                                 16,
+                            ],
+                        },
+                    },
+                    {
+                        // Roads under construction. Tilemaker's OMT profile writes
+                        // them as `<type>_construction`, so the normal road layers
+                        // (which match exact classes) never draw them.
+                        id: "road_construction",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 12,
+                        filter: ["in", "_construction", ["get", "class"]],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.constructionRoad,
+                            "line-dasharray": [2, 1.5],
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                12,
+                                1,
+                                16,
+                                4,
+                                18,
+                                9,
                             ],
                         },
                     },
@@ -974,6 +1207,91 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
+                        // Road shields for BR/SP/RJ/MG motorways and major roads.
+                        // Concurrent refs ("BR-116;SP-060") and refs containing a
+                        // space ("SPM-280 D") are left unmarked so the shield is
+                        // always one clean code.
+                        id: `${prefix}road_shield`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "transportation_name",
+                        minzoom: 8,
+                        filter: [
+                            "all",
+                            ["has", "ref"],
+                            ["!", ["in", ";", ["get", "ref"]]],
+                            ["!", ["in", " ", ["get", "ref"]]],
+                            [
+                                "in",
+                                ["slice", ["upcase", ["get", "ref"]], 0, 2],
+                                ["literal", ["BR", "SP", "RJ", "MG"]],
+                            ],
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    [
+                                        "motorway",
+                                        "trunk",
+                                        "primary",
+                                        "secondary",
+                                    ],
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "symbol-placement": "line",
+                            "icon-image": "shield",
+                            "icon-text-fit": "both",
+                            "icon-text-fit-padding": [1, 3, 1, 3],
+                            "icon-optional": false,
+                            "text-field": ["upcase", ["get", "ref"]],
+                            "text-font": ["Noto Sans Medium"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                8,
+                                9,
+                                14,
+                                11,
+                                18,
+                                12,
+                            ],
+                            "text-max-angle": 30,
+                            "symbol-spacing": 400,
+                            "symbol-sort-key": [
+                                "match",
+                                ["get", "class"],
+                                "motorway",
+                                0,
+                                "trunk",
+                                1,
+                                "primary",
+                                2,
+                                "secondary",
+                                3,
+                                4,
+                            ],
+                        },
+                        paint: {
+                            "text-color": [
+                                "match",
+                                ["slice", ["upcase", ["get", "ref"]], 0, 2],
+                                "BR",
+                                "#1f5fa8",
+                                "SP",
+                                "#a24a1d",
+                                "RJ",
+                                "#a24a1d",
+                                "MG",
+                                "#a24a1d",
+                                c.labelRoad,
+                            ],
+                        },
+                    },
+                    {
                         id: `${prefix}street_label`,
                         type: "symbol",
                         source: "turin",
@@ -983,29 +1301,29 @@ import "../assets/styles/fonts.css";
                         // paths and tracks have names in OSM and none of them
                         // help you read a traffic map.
                         filter: [
-                            "in",
-                            ["get", "class"],
+                            "all",
+                            ["has", "name:latin"],
                             [
-                                "literal",
+                                "in",
+                                ["get", "class"],
                                 [
-                                    "motorway",
-                                    "trunk",
-                                    "primary",
-                                    "secondary",
-                                    "tertiary",
-                                    "minor",
-                                    "street",
-                                    "rail",
+                                    "literal",
+                                    [
+                                        "motorway",
+                                        "trunk",
+                                        "primary",
+                                        "secondary",
+                                        "tertiary",
+                                        "minor",
+                                        "street",
+                                        "rail",
+                                    ],
                                 ],
                             ],
                         ],
                         layout: {
                             "symbol-placement": "line",
-                            "text-field": [
-                                "coalesce",
-                                ["get", "name:latin"],
-                                ["get", "ref"],
-                            ],
+                            "text-field": ["get", "name:latin"],
                             "text-font": ["Noto Sans Regular"],
                             "text-size": [
                                 "interpolate",
@@ -1023,6 +1341,39 @@ import "../assets/styles/fonts.css";
                         },
                         paint: {
                             "text-color": c.labelRoad,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // Park label points (park_label layer from maps4.yaml).
+                        id: `${prefix}park_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "park_label",
+                        minzoom: 12,
+                        filter: ["has", "name:latin"],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                12,
+                                9,
+                                16,
+                                11,
+                            ],
+                            "text-max-width": 8,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.parkLabel,
                             "text-halo-color": c.halo,
                             "text-halo-width": 1,
                         },
@@ -1120,6 +1471,62 @@ import "../assets/styles/fonts.css";
                             "text-opacity": 0.6,
                             "text-halo-color": c.halo,
                             "text-halo-width": 0.8,
+                        },
+                    },
+                    {
+                        // Fuel, parking, EV charging, hospitals and pharmacies.
+                        // These POIs only exist from z14 in the tiles, which is
+                        // where the buildings appear anyway.
+                        id: `${prefix}poi`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "poi",
+                        minzoom: 14,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            [
+                                "literal",
+                                ["fuel", "parking", "hospital", "pharmacy"],
+                            ],
+                        ],
+                        layout: {
+                            "icon-image": [
+                                "case",
+                                ["==", ["get", "subclass"], "charging_station"],
+                                "charging",
+                                ["get", "class"],
+                            ],
+                            "icon-size": 0.85,
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                "",
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                14,
+                                9,
+                                17,
+                                11,
+                            ],
+                            "text-anchor": "top",
+                            "text-offset": [0, 1.4],
+                            "text-optional": true,
+                            "text-max-width": 8,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
                         },
                     },
                     {
