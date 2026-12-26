@@ -3,7 +3,6 @@ import Header from "../components/Header.astro";
 import Footer from "../components/bottom-logo2.astro";
 
 import "../assets/styles/fonts.css";
-import "leaflet/dist/leaflet.css";
 ---
 
 <!doctype html>
@@ -13,6 +12,11 @@ import "leaflet/dist/leaflet.css";
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Routing Demo</title>
+
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css"
+        />
 
         <style is:global>
             #routing-demo,
@@ -60,10 +64,6 @@ import "leaflet/dist/leaflet.css";
             }
 
             #controls {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
-                align-items: start;
-                gap: 12px 28px;
                 padding: 14px 18px 12px;
                 background-color: var(--demo-panel);
                 border-bottom: 1px solid var(--demo-sage);
@@ -91,25 +91,6 @@ import "leaflet/dist/leaflet.css";
                 gap: 5px;
                 min-width: 140px;
                 max-width: 240px;
-            }
-
-            #controls .tile-controls {
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-                justify-self: end;
-                width: 100%;
-                max-width: 480px;
-                padding: 10px 12px;
-                background-color: rgba(249, 249, 249, 0.72);
-                border: 1px solid var(--demo-sage);
-                border-radius: 8px;
-            }
-
-            #controls .tile-row {
-                display: flex;
-                align-items: center;
-                gap: 8px;
             }
 
             #controls label {
@@ -199,18 +180,6 @@ import "leaflet/dist/leaflet.css";
                 border-color: var(--demo-forest-dark);
             }
 
-            #tile-url {
-                flex: 1 1 180px;
-                width: auto;
-                height: 36px;
-                font-size: 12.5px;
-            }
-
-            #controls #apply-tiles {
-                height: 36px;
-                padding: 0 12px;
-            }
-
             #messages {
                 display: flex;
                 min-height: 16px;
@@ -218,8 +187,7 @@ import "leaflet/dist/leaflet.css";
                 gap: 2px;
             }
 
-            #status,
-            #tile-status {
+            #status {
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
@@ -228,8 +196,7 @@ import "leaflet/dist/leaflet.css";
                 color: var(--demo-forest-dark);
             }
 
-            #status::before,
-            #tile-status::before {
+            #status::before {
                 content: "";
                 flex: none;
                 width: 6px;
@@ -238,31 +205,20 @@ import "leaflet/dist/leaflet.css";
                 border-radius: 50%;
             }
 
-            #tile-status {
-                padding-left: 1px;
-                font-size: 10.5px;
-            }
-
-            #status.error,
-            #tile-status.error {
+            #status.error {
                 color: var(--demo-error);
             }
 
-            #status.error::before,
-            #tile-status.error::before {
+            #status.error::before {
                 background-color: var(--demo-error);
             }
 
             @media (max-width: 1020px) {
                 #controls {
-                    grid-template-columns: minmax(0, 1fr);
-                    gap: 12px;
                     padding: 12px 16px;
                 }
 
-                #controls .route-controls,
-                #controls .tile-controls {
-                    justify-self: stretch;
+                #controls .route-controls {
                     max-width: none;
                 }
             }
@@ -281,18 +237,6 @@ import "leaflet/dist/leaflet.css";
                 #controls #load {
                     flex: 1 1 40%;
                 }
-
-                #controls .tile-row {
-                    flex-wrap: wrap;
-                }
-
-                #controls .tile-row label {
-                    flex: 1 0 100%;
-                }
-
-                #controls .tile-row input {
-                    flex: 1 1 0;
-                }
             }
 
             #map {
@@ -303,53 +247,55 @@ import "leaflet/dist/leaflet.css";
                 font-family: inherit;
             }
 
-            #map .leaflet-bar {
+            #map .maplibregl-ctrl-group {
                 overflow: hidden;
+                background-color: var(--demo-surface);
                 border: 1px solid var(--demo-border);
                 border-radius: 6px;
                 box-shadow: 0 2px 8px rgba(71, 70, 70, 0.18);
             }
 
-            #map .leaflet-bar a {
+            #map .maplibregl-ctrl-group button {
                 width: 30px;
                 height: 30px;
-                line-height: 30px;
-                color: var(--demo-ink);
                 background-color: var(--demo-surface);
-                border-bottom-color: var(--demo-border);
             }
 
-            #map .leaflet-bar a:hover,
-            #map .leaflet-bar a:focus {
-                color: #333;
+            #map .maplibregl-ctrl-group button + button {
+                border-top-color: var(--demo-border);
+            }
+
+            #map .maplibregl-ctrl-group button:hover,
+            #map .maplibregl-ctrl-group button:focus {
                 background-color: var(--demo-panel);
             }
 
-            #map .leaflet-bar a.leaflet-disabled {
-                color: #aaa;
+            #map .maplibregl-ctrl-group button:disabled {
                 background-color: #e6e9e4;
             }
 
-            #map .leaflet-control-attribution {
+            #map .maplibregl-ctrl-group button:disabled .maplibregl-ctrl-icon {
+                opacity: 0.35;
+            }
+
+            #map .maplibregl-ctrl-attrib {
                 color: var(--demo-muted);
                 background-color: rgba(249, 249, 249, 0.88);
                 font-family: inherit;
                 font-size: 10px;
             }
 
-            #map .leaflet-control-attribution a {
+            #map .maplibregl-ctrl-attrib a {
                 color: var(--demo-forest-dark);
             }
 
-            #map .leaflet-popup-content-wrapper {
+            #map .maplibregl-popup-content {
+                padding: 10px 12px;
                 color: var(--demo-ink);
+                font-family: inherit;
+                font-size: 12px;
                 border-radius: 8px;
                 box-shadow: 0 2px 12px rgba(71, 70, 70, 0.22);
-            }
-
-            #map .leaflet-popup-content {
-                margin: 10px 12px;
-                font-size: 12px;
             }
 
             .routing-marker {
@@ -411,7 +357,7 @@ import "leaflet/dist/leaflet.css";
                     <div class="route-row">
                         <div class="field">
                             <label for="start">Origin</label>
-                            <input id="start" type="text" value="123456789" />
+                            <input id="start" type="text" value="1871769061" />
                         </div>
 
                         <button
@@ -437,7 +383,7 @@ import "leaflet/dist/leaflet.css";
 
                         <div class="field">
                             <label for="end">Destination</label>
-                            <input id="end" type="text" value="987654321" />
+                            <input id="end" type="text" value="1001568698" />
                         </div>
 
                         <button id="load" type="button">
@@ -450,29 +396,6 @@ import "leaflet/dist/leaflet.css";
                             Ready
                         </span>
                     </div>
-                </section>
-
-                <section class="tile-controls" aria-label="Map tiles">
-                    <div class="tile-row">
-                        <label for="tile-url">Tile URL</label>
-
-                        <input
-                            id="tile-url"
-                            type="text"
-                            placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                            title="XYZ tile URL template with {z}, {x}, and {y}. Leave blank to use OpenStreetMap tiles."
-                            spellcheck="false"
-                            autocomplete="off"
-                        />
-
-                        <button id="apply-tiles" type="button">
-                            Apply tiles
-                        </button>
-                    </div>
-
-                    <span id="tile-status" role="status">
-                        Using OpenStreetMap default.
-                    </span>
                 </section>
             </div>
 
@@ -504,7 +427,8 @@ import "leaflet/dist/leaflet.css";
         <Footer />
 
         <script>
-            import * as L from "leaflet";
+            import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/+esm";
+            import { Protocol } from "https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm";
 
             type RoutePoint = [number | string, number | string];
 
@@ -516,37 +440,907 @@ import "leaflet/dist/leaflet.css";
                 estimated_time_hours?: number | string;
             };
 
+            type MarkerLike = {
+                remove(): void;
+            };
+
+            type RouteSource = {
+                setData(data: unknown): void;
+            };
+
             const API_URL = "https://f.turinflow.com.br/routing";
 
-            const OSM_TILE_URL =
-                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+            const protocol = new Protocol();
+            maplibregl.addProtocol("pmtiles", protocol.tile);
 
-            const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+            // Palette. The tileset is a Planetiler generate-custom build from
+            // turin2.yaml (a fork of Planetiler's Shortbread sample), so every
+            // colour below is applied by the explicit layers below.
+            // There is no @protomaps/basemaps here on purpose: that package styles
+            // the Protomaps Basemap schema (earth/landuse/roads/places), which this
+            // archive does not contain.
+            const c = {
+                // LAND
+                background: "#f4f2ec",
+                land: {
+                    wood: "#d2e1cc",
+                    forest: "#d2e1cc",
+                    park: "#dce7d7",
+                    garden: "#dce7d7",
+                    grass: "#e3ebdf",
+                    meadow: "#e5e9d9",
+                    residential: "#f0eee8",
+                    retail: "#efeae2",
+                    commercial: "#efeae2",
+                    industrial: "#e7e1d7",
+                    cemetery: "#e2e6dc",
+                    sand: "#eee4d2",
+                    beach: "#eee4d2",
+                    farmland: "#eef0e4",
+                    ice: "#e8f0f2",
+                    residentialEdge: "#999999",
+                },
+                natural: "#e5e9d9",
+                urban: "#e9e4da",
+                construction: "#000000",
 
-            const THUNDERFOREST_ATTRIBUTION =
-                "Data &copy; OpenStreetMap contributors, Maps &copy; Thunderforest";
+                // WATER
+                water: "#b7d5e5",
+                waterLabel: "#527b91",
 
-            const TILE_URL_STORAGE_KEY = "routing-demo.tile-url";
+                // URBAN
+                buildings: "#d8d5cf",
 
-            function createMarkerIcon(
-                kind: "origin" | "destination",
-            ): L.DivIcon {
-                return L.divIcon({
-                    className: `routing-marker routing-marker--${kind}`,
-                    iconSize: [18, 18],
-                    iconAnchor: [9, 9],
-                    popupAnchor: [0, -12],
-                });
+                // ROADS: casing first, fill on top
+                casingMinor: "#e2ded5",
+                minor: "#fffefa",
+                casingMajor: "#dfc9a6",
+                major: "#f0dfc1",
+                casingHighway: "#c99b5c",
+                highway: "#e8b66e",
+                link: "#efd3a5",
+                other: "#f5f2eb",
+                rail: "#b5a9a0",
+                boundary: "#c7c2b7",
+
+                // RAIL AND EDGES
+                railway: "#b5a9a0",
+                barrier: "#b9b2a6",
+                hedge: "#c3cfb4",
+
+                // LABELS
+                label: "#354957",
+                labelSoft: "#536671",
+                labelRoad: "#495760",
+                halo: "#f4f2ec",
+            };
+
+            const sources = {
+                turin: {
+                    type: "vector",
+                    // The pmtiles:// scheme routes through the Protocol registered
+                    // above so only byte ranges are fetched, never the whole file.
+                    url: "pmtiles://https://maps.turinflow.com.br/sp3.pmtiles",
+                    maxzoom: 14,
+                    attribution:
+                        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | &copy; <a href="https://overturemaps.org/">Overture Maps Foundation</a>',
+                },
+                route: {
+                    type: "geojson",
+                    data: {
+                        type: "FeatureCollection",
+                        features: [],
+                    },
+                },
+            };
+
+            const roadClasses = {
+                minor: [
+                    "minor",
+                    "residential",
+                    "unclassified",
+                    "service",
+                    "living_street",
+                ],
+                major: ["tertiary", "secondary", "primary"],
+                highway: ["motorway", "trunk"],
+            };
+
+            const basemapStyle = {
+                version: 8,
+                glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+                sources,
+                layers: [
+                    ...fillLayers(),
+                    ...lineLayers(),
+                    {
+                        id: "route",
+                        type: "line",
+                        source: "route",
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": "#596e5b",
+                            "line-width": 5,
+                            "line-opacity": 0.9,
+                        },
+                    },
+                    ...labelLayers(),
+                ],
+            };
+
+            function fillLayers() {
+                return [
+                    {
+                        id: "background",
+                        type: "background",
+                        paint: { "background-color": c.background },
+                    },
+
+                    {
+                        id: "landuse",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "residential",
+                                c.land.residential,
+                                "commercial",
+                                c.land.commercial,
+                                "retail",
+                                c.land.retail,
+                                "industrial",
+                                c.land.industrial,
+                                "cemetery",
+                                c.land.cemetery,
+                                "park",
+                                c.land.park,
+                                "garden",
+                                c.land.garden,
+                                "grass",
+                                c.land.grass,
+                                "meadow",
+                                c.land.meadow,
+                                "sand",
+                                c.land.sand,
+                                "beach",
+                                c.land.beach,
+                                "hospital",
+                                c.urban,
+                                "school",
+                                c.urban,
+                                c.urban,
+                            ],
+                        },
+                    },
+
+                    {
+                        id: "landcover",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landcover",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "wood",
+                                c.land.wood,
+                                "forest",
+                                c.land.forest,
+                                "grass",
+                                c.land.grass,
+                                "farmland",
+                                c.land.farmland,
+                                "ice",
+                                c.land.ice,
+                                c.natural,
+                            ],
+                            "fill-opacity": 0.6,
+                        },
+                    },
+
+                    {
+                        // landuse=construction. Tilemaker's OMT profile emits these with
+                        // class="construction"; the stock palette has no branch for them.
+                        id: "landuse_construction",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        filter: ["==", ["get", "class"], "construction"],
+                        paint: {
+                            "fill-color": "rgba(0, 0, 0, 1)",
+                            "fill-outline-color": "#8a7fae",
+                        },
+                    },
+
+                    {
+                        // Faux walls. The tilemaker OpenMapTiles profile emits no
+                        // barrier geometry at all, so the gated-community walls
+                        // seen around São Paulo are not in the archive. Drawing
+                        // the residential *outline* reads the same way: it traces
+                        // the wall wherever the wall is what separates the
+                        // condominium from the street.
+                        //
+                        // Line width is off in Mercator units (it cannot be
+                        // otherwise on a polygon outline), so it is deliberately
+                        // thin: as an outline the stroke straddles both sides of
+                        // the boundary and would otherwise read as thicker than
+                        // the road casing beside it.
+                        id: "residential_edge",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "landuse",
+                        minzoom: 13,
+                        filter: ["==", ["get", "class"], "residential"],
+                        paint: {
+                            "line-color": c.land.residentialEdge,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                13,
+                                0.5,
+                                18,
+                                1.6,
+                            ],
+                            "line-opacity": 0.7,
+                        },
+                    },
+                    {
+                        // OpenMapTiles splits urban fill into `aeroway` (the
+                        // pavement) and `park` (the polygons); `park` doubles
+                        // as the OSM natural=wood / landuse=forest carrier.
+                        id: "aeroway",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "aeroway",
+                        filter: ["==", ["get", "class"], "aerodrome"],
+                        paint: { "fill-color": "#e7e3da" },
+                    },
+
+                    {
+                        id: "park",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "park",
+                        paint: {
+                            "fill-color": [
+                                "match",
+                                ["get", "class"],
+                                "wood",
+                                c.land.wood,
+                                "forest",
+                                c.land.forest,
+                                "grass",
+                                c.land.grass,
+                                "garden",
+                                c.land.garden,
+                                "pitch",
+                                "#d9e5d4",
+                                c.land.park,
+                            ],
+                            "fill-opacity": 0.85,
+                        },
+                    },
+                    {
+                        id: "building",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "building",
+                        paint: { "fill-color": c.buildings },
+                    },
+
+                    {
+                        id: "water",
+                        type: "fill",
+                        source: "turin",
+                        "source-layer": "water",
+                        paint: { "fill-color": c.water },
+                    },
+                ];
             }
 
-            const map = L.map("map");
+            function lineLayers() {
+                return [
+                    {
+                        id: "waterway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "waterway",
+                        paint: {
+                            "line-color": c.water,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                10,
+                                0.5,
+                                16,
+                                4,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_service",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", ["service"]],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.other,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                13,
+                                0.4,
+                                18,
+                                4,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_minor",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 10,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.minor],
+                        ],
+                        // Butt caps are the default and they make a dead end
+                        // look like a road that simply stops. Round caps turn it
+                        // into the turning circle a cul-de-sac actually has, and
+                        // round joins stop hairpins from notching. Both are
+                        // LAYOUT properties: in `paint` the style validator
+                        // rejects them with "unknown property".
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.minor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                12,
+                                0.5,
+                                16,
+                                3,
+                                18,
+                                8,
+                            ],
+                        },
+                    },
+                    {
+                        // Casing under the major fill. Two layers rather than
+                        // a blurred line-width trick so the edges stay crisp.
+                        id: "road_major_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.major],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingMajor,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.8,
+                                14,
+                                4.8,
+                                18,
+                                17,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_major",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 8,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.major],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.major,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                8,
+                                0.5,
+                                14,
+                                4,
+                                18,
+                                14,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway_casing",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.highway],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.casingHighway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1.5,
+                                12,
+                                4,
+                                18,
+                                19,
+                            ],
+                        },
+                    },
+                    {
+                        id: "road_highway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 5,
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            ["literal", roadClasses.highway],
+                        ],
+                        layout: { "line-cap": "round", "line-join": "round" },
+                        paint: {
+                            "line-color": c.highway,
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                6,
+                                1,
+                                12,
+                                3,
+                                18,
+                                16,
+                            ],
+                        },
+                    },
+                    {
+                        id: "railway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "transportation",
+                        minzoom: 9,
+                        filter: ["==", ["get", "class"], "rail"],
+                        paint: {
+                            "line-color": c.rail,
+                            "line-dasharray": [0.3, 0.75],
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                10,
+                                0.5,
+                                18,
+                                6,
+                            ],
+                        },
+                    },
+                    {
+                        // Admin boundaries only; maritime ones would draw a
+                        // line out to sea with nothing on either side.
+                        id: "boundary",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "boundary",
+                        filter: [
+                            "all",
+                            ["!=", ["get", "maritime"], 1],
+                            ["<=", ["get", "admin_level"], 6],
+                        ],
+                        paint: {
+                            "line-color": c.boundary,
+                            "line-width": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                4,
+                                0.6,
+                                12,
+                                1.2,
+                            ],
+                            "line-dasharray": [2, 1],
+                        },
+                    },
+                    {
+                        id: "aeroway_runway",
+                        type: "line",
+                        source: "turin",
+                        "source-layer": "aeroway",
+                        minzoom: 11,
+                        filter: ["==", ["get", "class"], "runway"],
+                        paint: {
+                            "line-color": "#cfcac1",
+                            "line-width": [
+                                "interpolate",
+                                ["exponential", 1.6],
+                                ["zoom"],
+                                11,
+                                0.5,
+                                18,
+                                8,
+                            ],
+                        },
+                    },
+                ];
+            }
 
-            map.setView([-23.49, -46.85], 12);
+            function labelLayers() {
+                return [
+                    {
+                        id: "place_label",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "place",
+                        minzoom: 4,
 
-            let tileLayer: L.TileLayer | null = null;
-            let routeLayer: L.Polyline | null = null;
-            let startMarker: L.Marker | null = null;
-            let endMarker: L.Marker | null = null;
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    [
+                                        "continent",
+                                        "country",
+                                        "state",
+                                        "city",
+                                        "town",
+                                    ],
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                4,
+                                [
+                                    "match",
+                                    ["get", "class"],
+                                    "city",
+                                    14,
+                                    "town",
+                                    12,
+                                    10,
+                                ],
+                                8,
+                                13,
+                                12,
+                                12,
+                            ],
+                            // One placement per feature keeps a long name from
+                            // tiling itself along the viewport.
+                            "symbol-placement": "point",
+                            "text-max-width": 8,
+                        },
+                        paint: {
+                            "text-color": c.label,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1.2,
+                        },
+                    },
+                    {
+                        // Neighbourhoods, back but on a leash. They are the
+                        // thing that made z11-13 unreadable: a metro area has
+                        // hundreds of them and they all compete for the same
+                        // pixels as street names. Starting them at z12 and
+                        // ranking them below the street layer (drawn earlier,
+                        // so a collision goes to the street) keeps the useful
+                        // ones — Pinheiros, Moema, Butantã — without the wall.
+                        //
+                        // `symbol-sort-key` uses OSM's own `rank`, which the
+                        // tilemaker profile derives from population, so bigger,
+                        // better-known districts win ties.
+                        id: "neighbourhood_label",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "place",
+                        minzoom: 12,
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    ["suburb", "quarter", "neighbourhood"],
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                12,
+                                10,
+                                15,
+                                11,
+                            ],
+                            "text-transform": "uppercase",
+                            "text-letter-spacing": 0.1,
+                            "text-max-width": 7,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1.1,
+                        },
+                    },
+                    {
+                        id: "street_label",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "transportation_name",
+                        minzoom: 12,
+                        // Only the street classes worth naming. Service roads
+                        // and paths are not named here; their names do not
+                        // help you read the map.
+                        filter: [
+                            "in",
+                            ["get", "class"],
+                            [
+                                "literal",
+                                [
+                                    "motorway",
+                                    "trunk",
+                                    "primary",
+                                    "secondary",
+                                    "tertiary",
+                                    "minor",
+                                    "street",
+                                    "rail",
+                                ],
+                            ],
+                        ],
+                        layout: {
+                            "symbol-placement": "line",
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                ["get", "ref"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                13,
+                                10,
+                                17,
+                                12,
+                            ],
+                            // Labels repeat along the line by default; one
+                            // repetition per street is enough to identify it.
+                            "symbol-spacing": 600,
+                            "text-max-angle": 35,
+                        },
+                        paint: {
+                            "text-color": c.labelRoad,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    // No water_name layer: naming the Tietê and the Pinheiros
+                    // adds ink without adding information on the map, and a
+                    // linear river label cuts across the road network it is
+                    // supposed to sit beside.
+                    {
+                        // Named airports, which is what `aerodrome_label`
+                        // carries: Congonhas, Guarulhos, Viracopos. Size from
+                        // the IATA/ICAO size class rather than zoom alone.
+                        id: "aerodrome_label",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "aerodrome_label",
+                        minzoom: 8,
+                        filter: ["has", "name:latin"],
+                        layout: {
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                ["get", "iata"],
+                                ["get", "icao"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 11,
+                            "text-offset": [0, 1],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // The peaks that make the state worth covering at all:
+                        // Pico do Jaraguá down south through Pedra do Baú.
+                        // `ele` is metres.
+                        id: "mountain_peak",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "mountain_peak",
+                        minzoom: 11,
+                        // Peaks are texture, not information: keep the ones with
+                        // a real summit and drop every saddle and ridge that
+                        // happens to be tagged natural=peak.
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "all",
+                                ["has", "ele"],
+                                [">=", ["get", "ele"], 800],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": [
+                                "case",
+                                ["has", "ele"],
+                                [
+                                    "concat",
+                                    ["get", "name:latin"],
+                                    "\n",
+                                    ["to-string", ["get", "ele"]],
+                                    " m",
+                                ],
+                                ["get", "name:latin"],
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 10,
+                            "text-anchor": "top",
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // Address numbers, only where buildings exist to sit
+                        // them on. The 0.6 opacity keeps a dense grid legible.
+                        id: "housenumber",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "housenumber",
+                        minzoom: 17,
+                        layout: {
+                            "text-field": ["get", "housenumber"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": 9,
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-opacity": 0.6,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 0.8,
+                        },
+                    },
+                    {
+                        id: "schools",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "poi",
+                        minzoom: 14,
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            [
+                                "in",
+                                ["get", "class"],
+                                ["literal", ["school", "college"]],
+                            ],
+                        ],
+                        layout: {
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            // Fade in rather than pop, and only once the street grid
+                            // underneath is already legible.
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                15,
+                                8,
+                                18,
+                                13,
+                            ],
+                            "text-allow-overlap": false,
+                            "symbol-sort-key": ["get", "min_zoom"],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                            "text-opacity": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                15,
+                                0,
+                                16,
+                                0.5,
+                                17,
+                                1,
+                            ],
+                        },
+                    },
+                ];
+            }
+
+            const map = new maplibregl.Map({
+                container: "map",
+                style: basemapStyle,
+                center: [-46.85, -23.49],
+                zoom: 12,
+                minZoom: 4,
+                // The archive ends at z14; the camera overzooms it up to z22.
+                maxZoom: 22,
+            });
+
+            map.addControl(
+                new maplibregl.NavigationControl({ showCompass: false }),
+                "top-left",
+            );
+
+            let routeSource: RouteSource | null = null;
+            let startMarker: MarkerLike | null = null;
+            let endMarker: MarkerLike | null = null;
+
+            const mapReady = new Promise<void>((resolve) => {
+                map.once("load", () => {
+                    routeSource = map.getSource("route") as RouteSource;
+                    resolve();
+                });
+            });
 
             const startInput =
                 document.querySelector<HTMLInputElement>("#start")!;
@@ -557,12 +1351,6 @@ import "leaflet/dist/leaflet.css";
                 document.querySelector<HTMLButtonElement>("#load")!;
             const statusElement =
                 document.querySelector<HTMLElement>("#status")!;
-            const tileUrlInput =
-                document.querySelector<HTMLInputElement>("#tile-url")!;
-            const applyTilesButton =
-                document.querySelector<HTMLButtonElement>("#apply-tiles")!;
-            const tileStatusElement =
-                document.querySelector<HTMLElement>("#tile-status")!;
 
             const distanceElement =
                 document.querySelector<HTMLElement>("#distance")!;
@@ -576,97 +1364,12 @@ import "leaflet/dist/leaflet.css";
             const travelTimeElement =
                 document.querySelector<HTMLElement>("#travel-time")!;
 
-            function isUsableTileUrl(template: string): boolean {
-                if (!/^https?:\/\//i.test(template)) {
-                    return false;
-                }
-
-                if (
-                    !template.includes("{z}") ||
-                    !template.includes("{x}") ||
-                    !template.includes("{y}")
-                ) {
-                    return false;
-                }
-
-                try {
-                    const probe = template
-                        .replace(/\{s\}/g, "a")
-                        .replace(/\{z\}/g, "0")
-                        .replace(/\{x\}/g, "0")
-                        .replace(/\{y\}/g, "0");
-
-                    const url = new URL(probe);
-
-                    return (
-                        url.protocol === "http:" || url.protocol === "https:"
-                    );
-                } catch {
-                    return false;
-                }
-            }
-
-            function tileAttributionFor(template: string): string {
-                if (/thunderforest\.com/i.test(template)) {
-                    return THUNDERFOREST_ATTRIBUTION;
-                }
-
-                return OSM_ATTRIBUTION;
-            }
-
-            function applyTileUrl(rawUrl: string): void {
-                const requested = (rawUrl || "").trim();
-                const usingCustom =
-                    requested.length > 0 && isUsableTileUrl(requested);
-
-                const effectiveUrl = usingCustom ? requested : OSM_TILE_URL;
-
-                if (tileLayer) {
-                    map.removeLayer(tileLayer);
-                    tileLayer = null;
-                }
-
-                tileLayer = L.tileLayer(effectiveUrl, {
-                    maxZoom: 19,
-                    attribution: tileAttributionFor(effectiveUrl),
-                    referrerPolicy: "strict-origin-when-cross-origin",
-                    keepBuffer: 0,
-                    updateWhenZooming: false,
-                    updateWhenIdle: true,
-                }).addTo(map);
-
-                try {
-                    if (usingCustom) {
-                        localStorage.setItem(TILE_URL_STORAGE_KEY, requested);
-                    } else {
-                        localStorage.removeItem(TILE_URL_STORAGE_KEY);
-                    }
-                } catch {}
-
-                const invalid = requested.length > 0 && !usingCustom;
-
-                tileStatusElement.classList.toggle("error", invalid);
-
-                if (invalid) {
-                    tileStatusElement.textContent =
-                        "Invalid tile URL; using OpenStreetMap fallback.";
-                } else if (usingCustom) {
-                    tileStatusElement.textContent = "Custom tile URL active.";
-                } else {
-                    tileStatusElement.textContent =
-                        "Using OpenStreetMap default.";
-                }
-            }
-
-            function initTiles(): void {
-                let savedUrl = "";
-
-                try {
-                    savedUrl = localStorage.getItem(TILE_URL_STORAGE_KEY) || "";
-                } catch {}
-
-                tileUrlInput.value = savedUrl;
-                applyTileUrl(savedUrl);
+            function createMarkerElement(
+                kind: "origin" | "destination",
+            ): HTMLElement {
+                const element = document.createElement("div");
+                element.className = `routing-marker routing-marker--${kind}`;
+                return element;
             }
 
             function setRouteStatus(message: string, isError = false): void {
@@ -675,20 +1378,16 @@ import "leaflet/dist/leaflet.css";
             }
 
             function clearRoute(): void {
-                if (routeLayer) {
-                    map.removeLayer(routeLayer);
-                    routeLayer = null;
-                }
+                routeSource?.setData({
+                    type: "FeatureCollection",
+                    features: [],
+                });
 
-                if (startMarker) {
-                    map.removeLayer(startMarker);
-                    startMarker = null;
-                }
+                startMarker?.remove();
+                startMarker = null;
 
-                if (endMarker) {
-                    map.removeLayer(endMarker);
-                    endMarker = null;
-                }
+                endMarker?.remove();
+                endMarker = null;
             }
 
             function formatDistance(km: number): string {
@@ -788,7 +1487,7 @@ import "leaflet/dist/leaflet.css";
                     }
 
                     /*
-                     * result.routed is already:
+                     * result.routed is:
                      *
                      * [
                      *     [latitude, longitude],
@@ -796,10 +1495,10 @@ import "leaflet/dist/leaflet.css";
                      *     ...
                      * ]
                      *
-                     * Leaflet uses exactly this format.
+                     * GeoJSON and MapLibre use [longitude, latitude].
                      */
-                    const route: L.LatLngTuple[] = result.routed.map(
-                        (point): L.LatLngTuple => {
+                    const route: [number, number][] = result.routed.map(
+                        (point): [number, number] => {
                             const lat = Number(point[0]);
                             const lon = Number(point[1]);
 
@@ -812,32 +1511,57 @@ import "leaflet/dist/leaflet.css";
                                 );
                             }
 
-                            return [lat, lon];
+                            return [lon, lat];
                         },
                     );
 
-                    routeLayer = L.polyline(route, {
-                        color: "#596e5b",
-                        weight: 5,
-                        opacity: 0.9,
-                        lineJoin: "round",
-                        lineCap: "round",
-                    }).addTo(map);
+                    await mapReady;
 
-                    startMarker = L.marker(route[0], {
-                        icon: createMarkerIcon("origin"),
+                    routeSource!.setData({
+                        type: "FeatureCollection",
+                        features: [
+                            {
+                                type: "Feature",
+                                properties: {},
+                                geometry: {
+                                    type: "LineString",
+                                    coordinates: route,
+                                },
+                            },
+                        ],
+                    });
+
+                    startMarker = new maplibregl.Marker({
+                        element: createMarkerElement("origin"),
+                        anchor: "center",
                     })
-                        .addTo(map)
-                        .bindPopup("Origin");
+                        .setLngLat(route[0])
+                        .setPopup(
+                            new maplibregl.Popup({ offset: 12 }).setText(
+                                "Origin",
+                            ),
+                        )
+                        .addTo(map);
 
-                    endMarker = L.marker(route[route.length - 1], {
-                        icon: createMarkerIcon("destination"),
+                    endMarker = new maplibregl.Marker({
+                        element: createMarkerElement("destination"),
+                        anchor: "center",
                     })
-                        .addTo(map)
-                        .bindPopup("Destination");
+                        .setLngLat(route[route.length - 1])
+                        .setPopup(
+                            new maplibregl.Popup({ offset: 12 }).setText(
+                                "Destination",
+                            ),
+                        )
+                        .addTo(map);
 
-                    map.fitBounds(routeLayer.getBounds(), {
-                        padding: [40, 40],
+                    const bounds = route.reduce(
+                        (current, coordinate) => current.extend(coordinate),
+                        new maplibregl.LngLatBounds(route[0], route[0]),
+                    );
+
+                    map.fitBounds(bounds, {
+                        padding: 40,
                         maxZoom: 17,
                     });
 
@@ -858,10 +1582,6 @@ import "leaflet/dist/leaflet.css";
                     );
 
                     setRouteStatus("Route loaded.");
-
-                    requestAnimationFrame(() => {
-                        map.invalidateSize();
-                    });
                 } catch (error) {
                     setRouteStatus(
                         `Request failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -890,21 +1610,6 @@ import "leaflet/dist/leaflet.css";
                 }
             });
 
-            applyTilesButton.addEventListener("click", () => {
-                applyTileUrl(tileUrlInput.value);
-            });
-
-            tileUrlInput.addEventListener("keydown", (event) => {
-                if (event.key === "Enter") {
-                    applyTileUrl(tileUrlInput.value);
-                }
-            });
-
-            window.addEventListener("resize", () => {
-                map.invalidateSize();
-            });
-
-            initTiles();
             loadRoute();
         </script>
     </body>
