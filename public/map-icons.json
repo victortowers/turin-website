@@ -54,5 +54,12 @@
   "width": 24,
   "height": 24,
   "pixelRatio": 1
+ },
+ "school": {
+  "x": 230,
+  "y": 2,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 1
  }
 }

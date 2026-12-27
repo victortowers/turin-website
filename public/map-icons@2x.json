@@ -40,5 +40,26 @@
   "width": 48,
   "height": 48,
   "pixelRatio": 2
+ },
+ "mall": {
+  "x": 342,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "park": {
+  "x": 392,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "school": {
+  "x": 442,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
  }
 }

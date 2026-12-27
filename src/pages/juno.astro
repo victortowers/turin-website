@@ -167,7 +167,7 @@
                     {
                         id: "default",
                         // MapLibre requires absolute sprite URLs.
-                        url: new URL("/map-icons?v=3", window.location.origin)
+                        url: new URL("/map-icons?v=6", window.location.origin)
                             .href,
                     },
                 ],
@@ -1061,6 +1061,8 @@
                             ],
                         ],
                         layout: {
+                            "icon-image": "school",
+                            "icon-size": 0.85,
                             "text-field": ["get", "name:latin"],
                             "text-font": ["Noto Sans Regular"],
                             // Fade in rather than pop, and only once the street grid
@@ -1074,6 +1076,9 @@
                                 18,
                                 13,
                             ],
+                            "text-anchor": "top",
+                            "text-offset": [0, 1.4],
+                            "text-optional": true,
                             "text-allow-overlap": false,
                             "symbol-sort-key": ["get", "min_zoom"],
                         },
