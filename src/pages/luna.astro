@@ -381,8 +381,18 @@ import "../assets/styles/fonts.css";
             const basemapStyle = {
                 version: 8,
                 glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
-                // Our own sprite (public/map-icons.*): road shield + POI icons.
-                sprite: "https://turinflow.com.br/map-icons",
+                // Protomaps ships generic road shields; our own sprite
+                // (public/map-icons.*) covers the car-centric POIs it lacks.
+                sprite: [
+                    {
+                        id: "protomaps",
+                        url: "https://protomaps.github.io/basemaps-assets/sprites/v4/light",
+                    },
+                    {
+                        id: "default",
+                        url: "/map-icons",
+                    },
+                ],
                 sources,
                 // Back-to-front. Labels come last so they sit above the traffic
                 // raster and remain readable through it.
@@ -1264,23 +1274,28 @@ import "../assets/styles/fonts.css";
                         ],
                         layout: {
                             "symbol-placement": "line",
-                            "icon-image": "shield",
-                            "icon-text-fit": "both",
-                            "icon-text-fit-padding": [1, 3, 1, 3],
-                            "icon-optional": false,
+                            // Protomaps' generic shields are sized by character
+                            // count; refs here are 6 chars ("SP-015"), so the
+                            // 5-char shield is the widest one available.
+                            "icon-image": [
+                                "match",
+                                ["length", ["get", "ref"]],
+                                1,
+                                "protomaps:generic_shield-1char",
+                                2,
+                                "protomaps:generic_shield-2char",
+                                3,
+                                "protomaps:generic_shield-3char",
+                                4,
+                                "protomaps:generic_shield-4char",
+                                "protomaps:generic_shield-5char",
+                            ],
+                            "icon-size": 0.8,
+                            "icon-rotation-alignment": "viewport",
+                            "text-rotation-alignment": "viewport",
                             "text-field": ["upcase", ["get", "ref"]],
                             "text-font": ["Noto Sans Medium"],
-                            "text-size": [
-                                "interpolate",
-                                ["linear"],
-                                ["zoom"],
-                                8,
-                                9,
-                                14,
-                                11,
-                                18,
-                                12,
-                            ],
+                            "text-size": 8,
                             "text-max-angle": 30,
                             "symbol-spacing": 400,
                             "symbol-sort-key": [
@@ -1298,19 +1313,7 @@ import "../assets/styles/fonts.css";
                             ],
                         },
                         paint: {
-                            "text-color": [
-                                "match",
-                                ["slice", ["upcase", ["get", "ref"]], 0, 2],
-                                "BR",
-                                "#1f5fa8",
-                                "SP",
-                                "#a24a1d",
-                                "RJ",
-                                "#a24a1d",
-                                "MG",
-                                "#a24a1d",
-                                c.labelRoad,
-                            ],
+                            "text-color": c.labelRoad,
                         },
                     },
                     {
@@ -1496,20 +1499,31 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
-                        // Fuel, parking, EV charging, hospitals and pharmacies.
-                        // These POIs only exist from z14 in the tiles, which is
-                        // where the buildings appear anyway.
+                        // Fuel, parking, EV charging, hospitals, pharmacies and
+                        // shopping malls. These POIs only exist from z14 in the
+                        // tiles, which is where the buildings appear anyway.
+                        // OSM tags: amenity=fuel, amenity=parking,
+                        // amenity=charging_station, amenity=hospital,
+                        // amenity=pharmacy, shop=mall.
                         id: `${prefix}poi`,
                         type: "symbol",
                         source: "turin",
                         "source-layer": "poi",
                         minzoom: 14,
                         filter: [
-                            "in",
-                            ["get", "class"],
+                            "any",
                             [
-                                "literal",
-                                ["fuel", "parking", "hospital", "pharmacy"],
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    ["fuel", "parking", "hospital", "pharmacy"],
+                                ],
+                            ],
+                            [
+                                "all",
+                                ["==", ["get", "class"], "shop"],
+                                ["==", ["get", "subclass"], "mall"],
                             ],
                         ],
                         layout: {
@@ -1517,6 +1531,8 @@ import "../assets/styles/fonts.css";
                                 "case",
                                 ["==", ["get", "subclass"], "charging_station"],
                                 "charging",
+                                ["==", ["get", "subclass"], "mall"],
+                                "mall",
                                 ["get", "class"],
                             ],
                             "icon-size": 0.85,

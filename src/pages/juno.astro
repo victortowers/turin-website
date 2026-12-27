@@ -156,6 +156,18 @@
             const basemapStyle = {
                 version: 8,
                 glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+                // Protomaps ships generic road shields; our own sprite
+                // (public/map-icons.*) covers the car-centric POIs it lacks.
+                sprite: [
+                    {
+                        id: "protomaps",
+                        url: "https://protomaps.github.io/basemaps-assets/sprites/v4/light",
+                    },
+                    {
+                        id: "default",
+                        url: "/map-icons",
+                    },
+                ],
                 sources,
                 // Back-to-front. Labels come last so they sit above the traffic
                 // raster and remain readable through it.
@@ -922,6 +934,75 @@
                             "text-opacity": 0.6,
                             "text-halo-color": c.halo,
                             "text-halo-width": 0.8,
+                        },
+                    },
+                    {
+                        // Fuel, parking, EV charging, hospitals, pharmacies and
+                        // shopping malls. These POIs only exist from z14 in the
+                        // tiles, which is where the buildings appear anyway.
+                        // OSM tags: amenity=fuel, amenity=parking,
+                        // amenity=charging_station, amenity=hospital,
+                        // amenity=pharmacy, shop=mall.
+                        id: `${prefix}poi`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "poi",
+                        minzoom: 14,
+                        filter: [
+                            "any",
+                            [
+                                "in",
+                                ["get", "class"],
+                                [
+                                    "literal",
+                                    ["fuel", "parking", "hospital", "pharmacy"],
+                                ],
+                            ],
+                            [
+                                "all",
+                                ["==", ["get", "class"], "shop"],
+                                ["==", ["get", "subclass"], "mall"],
+                            ],
+                        ],
+                        layout: {
+                            "icon-image": [
+                                "case",
+                                ["==", ["get", "subclass"], "charging_station"],
+                                "charging",
+                                ["==", ["get", "subclass"], "mall"],
+                                "mall",
+                                ["get", "class"],
+                            ],
+                            "icon-size": 0.85,
+                            "text-field": [
+                                "coalesce",
+                                ["get", "name:latin"],
+                                "",
+                            ],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                14,
+                                9,
+                                17,
+                                11,
+                            ],
+                            "text-anchor": "top",
+                            "text-offset": [0, 1.4],
+                            "text-optional": true,
+                            "text-max-width": 8,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.labelSoft,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
                         },
                     },
                     {
