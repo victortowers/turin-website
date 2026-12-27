@@ -390,7 +390,9 @@ import "../assets/styles/fonts.css";
                     },
                     {
                         id: "default",
-                        url: "/map-icons",
+                        // MapLibre requires absolute sprite URLs.
+                        url: new URL("/map-icons?v=3", window.location.origin)
+                            .href,
                     },
                 ],
                 sources,
@@ -1317,6 +1319,46 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
+                        // Park label points (park_label layer from maps4.yaml).
+                        // Park labels get priority over street names so small
+                        // praças are not hidden by the road grid.
+                        id: `${prefix}park_label`,
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "park_label",
+                        minzoom: 12,
+                        filter: ["has", "name:latin"],
+                        layout: {
+                            "icon-image": "park",
+                            "icon-size": 0.85,
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                12,
+                                9,
+                                16,
+                                11,
+                            ],
+                            "text-anchor": "top",
+                            "text-offset": [0, 1.4],
+                            "text-optional": true,
+                            "text-max-width": 8,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.parkLabel,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
                         id: `${prefix}street_label`,
                         type: "symbol",
                         source: "turin",
@@ -1370,39 +1412,7 @@ import "../assets/styles/fonts.css";
                             "text-halo-width": 1,
                         },
                     },
-                    {
-                        // Park label points (park_label layer from maps4.yaml).
-                        id: `${prefix}park_label`,
-                        type: "symbol",
-                        source: "turin",
-                        "source-layer": "park_label",
-                        minzoom: 12,
-                        filter: ["has", "name:latin"],
-                        layout: {
-                            "text-field": ["get", "name:latin"],
-                            "text-font": ["Noto Sans Regular"],
-                            "text-size": [
-                                "interpolate",
-                                ["linear"],
-                                ["zoom"],
-                                12,
-                                9,
-                                16,
-                                11,
-                            ],
-                            "text-max-width": 8,
-                            "symbol-sort-key": [
-                                "to-number",
-                                ["get", "rank"],
-                                99,
-                            ],
-                        },
-                        paint: {
-                            "text-color": c.parkLabel,
-                            "text-halo-color": c.halo,
-                            "text-halo-width": 1,
-                        },
-                    },
+
                     // No water_name layer: naming the Tietê and the Pinheiros
                     // adds ink without adding information on a traffic map, and
                     // a linear river label cuts across the road network it is
@@ -1515,10 +1525,7 @@ import "../assets/styles/fonts.css";
                             [
                                 "in",
                                 ["get", "class"],
-                                [
-                                    "literal",
-                                    ["fuel", "parking", "hospital", "pharmacy"],
-                                ],
+                                ["literal", ["fuel", "hospital", "pharmacy"]],
                             ],
                             [
                                 "all",

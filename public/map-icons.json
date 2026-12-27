@@ -47,5 +47,12 @@
   "width": 24,
   "height": 24,
   "pixelRatio": 1
+ },
+ "park": {
+  "x": 204,
+  "y": 2,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 1
  }
 }
