@@ -1,0 +1,44 @@
+{
+ "shield": {
+  "x": 2,
+  "y": 2,
+  "width": 88,
+  "height": 40,
+  "pixelRatio": 2
+ },
+ "fuel": {
+  "x": 92,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "parking": {
+  "x": 142,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "charging": {
+  "x": 192,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "hospital": {
+  "x": 242,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ },
+ "pharmacy": {
+  "x": 292,
+  "y": 2,
+  "width": 48,
+  "height": 48,
+  "pixelRatio": 2
+ }
+}
