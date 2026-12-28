@@ -1153,14 +1153,61 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
-                        // Park label points (park_label layer from maps4.yaml).
-                        // Park labels get priority over street names so small
-                        // praças are not hidden by the road grid.
-                        id: "park_label",
+                        // Important parks (rank <= 3) at regional zoom. Minor
+                        // rank-4 praças wait until z15, which avoids the dense
+                        // cluster of neighbourhood squares at z14.
+                        id: "park_label_major",
                         type: "symbol",
                         source: "turin",
                         "source-layer": "park_label",
                         minzoom: 12,
+                        maxzoom: 15,
+                        filter: [
+                            "all",
+                            ["has", "name:latin"],
+                            ["<=", ["to-number", ["get", "rank"], 99], 3],
+                        ],
+                        layout: {
+                            "icon-image": "park",
+                            "icon-size": 0.85,
+                            "text-field": ["get", "name:latin"],
+                            "text-font": ["Noto Sans Regular"],
+                            "text-size": [
+                                "interpolate",
+                                ["linear"],
+                                ["zoom"],
+                                12,
+                                9,
+                                16,
+                                11,
+                            ],
+                            "text-anchor": "top",
+                            "text-offset": [0, 1.4],
+                            "text-optional": true,
+                            "text-max-width": 8,
+                            "symbol-sort-key": [
+                                "to-number",
+                                ["get", "rank"],
+                                99,
+                            ],
+                        },
+                        paint: {
+                            "text-color": c.parkLabel,
+                            "text-halo-color": c.halo,
+                            "text-halo-width": 1,
+                        },
+                    },
+                    {
+                        // All named parks, including rank-4 neighbourhood
+                        // praças, from zoom 15 upward. The archive is z14, so
+                        // these are overzoomed z14 tiles at camera z15+. Park
+                        // labels get priority over street names so they are
+                        // not hidden by the road grid.
+                        id: "park_label",
+                        type: "symbol",
+                        source: "turin",
+                        "source-layer": "park_label",
+                        minzoom: 15,
                         filter: ["has", "name:latin"],
                         layout: {
                             "icon-image": "park",
@@ -1342,24 +1389,17 @@ import "../assets/styles/fonts.css";
                         },
                     },
                     {
-                        // Fuel, parking, EV charging, hospitals, pharmacies and
-                        // shopping malls. These POIs only exist from z14 in the
-                        // tiles, which is where the buildings appear anyway.
-                        // OSM tags: amenity=fuel, amenity=parking,
-                        // amenity=charging_station, amenity=hospital,
-                        // amenity=pharmacy, shop=mall.
+                        // Consolidated destination POIs: hospitals and shopping
+                        // malls only. Gas stations, pharmacies and schools are
+                        // intentionally omitted; see docs/map-poi-layers.md.
                         id: "poi",
                         type: "symbol",
                         source: "turin",
                         "source-layer": "poi",
-                        minzoom: 14,
+                        minzoom: 13,
                         filter: [
                             "any",
-                            [
-                                "in",
-                                ["get", "class"],
-                                ["literal", ["fuel", "hospital", "pharmacy"]],
-                            ],
+                            ["==", ["get", "class"], "hospital"],
                             [
                                 "all",
                                 ["==", ["get", "class"], "shop"],
@@ -1369,8 +1409,6 @@ import "../assets/styles/fonts.css";
                         layout: {
                             "icon-image": [
                                 "case",
-                                ["==", ["get", "subclass"], "charging_station"],
-                                "charging",
                                 ["==", ["get", "subclass"], "mall"],
                                 "mall",
                                 ["get", "class"],
@@ -1386,7 +1424,7 @@ import "../assets/styles/fonts.css";
                                 "interpolate",
                                 ["linear"],
                                 ["zoom"],
-                                14,
+                                13,
                                 9,
                                 17,
                                 11,
@@ -1405,60 +1443,6 @@ import "../assets/styles/fonts.css";
                             "text-color": c.labelSoft,
                             "text-halo-color": c.halo,
                             "text-halo-width": 1,
-                        },
-                    },
-                    {
-                        id: "schools",
-                        type: "symbol",
-                        source: "turin",
-                        "source-layer": "poi",
-                        minzoom: 14,
-                        filter: [
-                            "all",
-                            ["has", "name:latin"],
-                            [
-                                "in",
-                                ["get", "class"],
-                                ["literal", ["school", "college"]],
-                            ],
-                        ],
-                        layout: {
-                            "icon-image": "school",
-                            "icon-size": 0.85,
-                            "text-field": ["get", "name:latin"],
-                            "text-font": ["Noto Sans Regular"],
-                            // Fade in rather than pop, and only once the street grid
-                            // underneath is already legible.
-                            "text-size": [
-                                "interpolate",
-                                ["linear"],
-                                ["zoom"],
-                                15,
-                                8,
-                                18,
-                                13,
-                            ],
-                            "text-anchor": "top",
-                            "text-offset": [0, 1.4],
-                            "text-optional": true,
-                            "text-allow-overlap": false,
-                            "symbol-sort-key": ["get", "min_zoom"],
-                        },
-                        paint: {
-                            "text-color": c.labelSoft,
-                            "text-halo-color": c.halo,
-                            "text-halo-width": 1,
-                            "text-opacity": [
-                                "interpolate",
-                                ["linear"],
-                                ["zoom"],
-                                15,
-                                0,
-                                16,
-                                0.5,
-                                17,
-                                1,
-                            ],
                         },
                     },
                 ];
